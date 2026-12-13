@@ -1,0 +1,73 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import { sql, eq } from "drizzle-orm";
+import { createTestDb } from "./helpers";
+import * as s from "@/lib/db/schema";
+import { seed, SEED_ANCHOR, DEMO_USER_IDS } from "@/db/seed";
+import { EVENT_NAMES } from "@/lib/events";
+import type { Db } from "@/lib/db/client";
+
+let db: Db;
+beforeAll(async () => {
+  db = await createTestDb();
+  await seed(db);
+});
+
+const count = async (t: any) => Number((await db.select({ n: sql<number>`count(*)` }).from(t))[0].n);
+
+describe("seed", () => {
+  it("creates 5 demo users, all in one circle", async () => {
+    const demos = await db.select().from(s.users).where(eq(s.users.isDemo, true));
+    expect(demos.map((u) => u.id).sort()).toEqual([...DEMO_USER_IDS].sort());
+    const members = await db.select().from(s.circleMembers).where(sql`${s.circleMembers.userId} in ${DEMO_USER_IDS}`);
+    expect(new Set(members.map((m) => m.circleId)).size).toBe(1);
+    expect(members).toHaveLength(5);
+  });
+
+  it("creates a synthetic population split between circle and solo", async () => {
+    const rows = await db.select({ cohort: s.users.cohort, n: sql<number>`count(*)` }).from(s.users).groupBy(s.users.cohort);
+    const by = Object.fromEntries(rows.map((r) => [r.cohort, Number(r.n)]));
+    expect(by.circle).toBeGreaterThanOrEqual(90);
+    expect(by.solo).toBeGreaterThanOrEqual(90);
+  });
+
+  it("every circle has 3-5 active members", async () => {
+    const rows = await db.select({ c: s.circleMembers.circleId, n: sql<number>`count(*)` }).from(s.circleMembers).groupBy(s.circleMembers.circleId);
+    for (const r of rows) expect(Number(r.n)).toBeGreaterThanOrEqual(3), expect(Number(r.n)).toBeLessThanOrEqual(5);
+    const solo = await db.select().from(s.circleMembers).innerJoin(s.users, eq(s.users.id, s.circleMembers.userId)).where(eq(s.users.cohort, "solo"));
+    expect(solo).toHaveLength(0);
+  });
+
+  it("spans 8 weeks of events ending at the anchor, all with known names", async () => {
+    const [r] = await db.select({ min: sql<string>`min(${s.events.at})`, max: sql<string>`max(${s.events.at})` }).from(s.events);
+    const days = (new Date(r.max).getTime() - new Date(r.min).getTime()) / 86_400_000;
+    expect(days).toBeGreaterThan(7 * 7);
+    expect(days).toBeLessThanOrEqual(8 * 7);
+    expect(new Date(r.max).getTime()).toBeLessThanOrEqual(SEED_ANCHOR.getTime());
+    const names = await db.selectDistinct({ n: s.events.name }).from(s.events);
+    for (const { n } of names) expect(EVENT_NAMES).toContain(n);
+    expect(names.map((x) => x.n)).toContain("pulse_answered");
+  });
+
+  it("gives every demo user goals, subscriptions, ritual history and gratitude", async () => {
+    for (const id of DEMO_USER_IDS) {
+      expect((await db.select().from(s.goals).where(eq(s.goals.userId, id))).length).toBeGreaterThan(0);
+      expect((await db.select().from(s.subscriptions).where(eq(s.subscriptions.userId, id))).length).toBeGreaterThanOrEqual(3);
+      expect((await db.select().from(s.rituals).where(eq(s.rituals.userId, id))).length).toBeGreaterThan(0);
+    }
+    expect(await count(s.gratitudeEntries)).toBeGreaterThan(0);
+    expect(await count(s.circlePosts)).toBeGreaterThan(0);
+  });
+
+  it("never puts money amounts in seeded circle posts", async () => {
+    const posts = await db.select().from(s.circlePosts);
+    for (const p of posts) expect(p.body).not.toMatch(/\$\s?\d|\d+\s?(k|dollars)\b|salary|paycheck/i);
+  });
+
+  it("is deterministic", async () => {
+    const db2 = await createTestDb();
+    await seed(db2);
+    const a = await db.select({ n: sql<number>`count(*)` }).from(s.events);
+    const b = await db2.select({ n: sql<number>`count(*)` }).from(s.events);
+    expect(a[0].n).toEqual(b[0].n);
+  });
+});

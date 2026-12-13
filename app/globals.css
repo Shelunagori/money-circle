@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/* Design tokens sampled from "The Science Behind Mary & Pip App Launch 2026" (CC BY 4.0). */
+@theme {
+  --color-forest-900: #1a2d1f;
+  --color-forest-800: #24382a;
+  --color-forest-700: #3f503d;
+  --color-sage-400: #9fb09a;
+  --color-cream-50: #faf6ea;
+  --color-cream-100: #f4ebd3;
+  --color-sand-200: #ece0c8;
+  --color-sand-300: #e8e4d9;
+  --color-line: #d8d0bc;
+  --color-butter-400: #e3d67e;
+  --color-butter-100: #f5e8c0;
+  --color-ink-900: #182617;
+  --color-clay-500: #9c4f49; /* negative balances only, never warnings */
+
+  --font-serif: var(--font-lora), Georgia, serif;
+  --font-sans: var(--font-work-sans), system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+}
+
+html, body { background: var(--color-cream-50); color: var(--color-ink-900); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
