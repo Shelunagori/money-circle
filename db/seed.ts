@@ -1,8 +1,9 @@
 /**
  * Deterministic synthetic data. No real people, no real money.
  *
- * Population: 5 switchable demo users (one circle) + 95 synthetic circle users (19 circles of 5)
- * + 100 synthetic solo users. 8 weeks of simulated behaviour ending at SEED_ANCHOR.
+ * Population: 5 switchable demo users (one circle) + SIM_PER_ARM synthetic circle users (circles of 5)
+ * + SIM_PER_ARM synthetic solo users. 8 weeks of simulated behaviour ending at SEED_ANCHOR.
+ * Demo personas are scripted and excluded from the research metrics.
  *
  * The circle/solo differences below are DELIBERATELY SEEDED so the research dashboard has
  * something to show. They are illustrative, not findings.
@@ -17,13 +18,15 @@ import { localEmbedder, type Embedder } from "@/lib/llm/embed";
 
 export const SEED_ANCHOR = new Date("2026-12-06T20:00:00Z"); // a Sunday evening
 export const WEEKS = 8;
+/** Simulated participants per arm. Large enough that modest (3-8 pt) effects are estimable. */
+export const SIM_PER_ARM = 500;
 const DAY = 86_400_000;
 export const DEMO_USER_IDS = ["maya", "priya", "jo", "rosa", "dee"] as const;
 
 /** Seeded effect sizes, per cohort. Change here, dashboard follows. */
 export const ARM = {
-  circle: { ritual: 0.74, weeklyDecay: 0.015, churn: 0.02, cancelDone: 0.64, keep: 0.36, less: 0.3, pulseLift: 0.09 },
-  solo: { ritual: 0.6, weeklyDecay: 0.035, churn: 0.05, cancelDone: 0.42, keep: 0.22, less: 0.24, pulseLift: 0.03 },
+  circle: { ritual: 0.665, weeklyDecay: 0.02, churn: 0.032, cancelDone: 0.54, keep: 0.31, less: 0.29, pulseLift: 0.07 },
+  solo: { ritual: 0.63, weeklyDecay: 0.025, churn: 0.037, cancelDone: 0.49, keep: 0.27, less: 0.27, pulseLift: 0.055 },
 } as const;
 
 function rng(seed: number) {
@@ -102,16 +105,16 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
   DEMO_USER_IDS.forEach((id, i) =>
     userRows.push({ id, name: DEMO_NAMES[i], avatarColor: PALETTE[i], cohort: "circle", isDemo: true, joinedAt: t0 }),
   );
-  for (let i = 0; i < 95; i++) userRows.push({ id: `c${i}`, name: `${FIRST[i % 20]} C${i}`, avatarColor: pick(PALETTE), cohort: "circle", joinedAt: t0 });
-  for (let i = 0; i < 100; i++) userRows.push({ id: `s${i}`, name: `${FIRST[i % 20]} S${i}`, avatarColor: pick(PALETTE), cohort: "solo", joinedAt: t0 });
+  for (let i = 0; i < SIM_PER_ARM; i++) userRows.push({ id: `c${i}`, name: `${FIRST[i % 20]} C${i}`, avatarColor: pick(PALETTE), cohort: "circle", joinedAt: t0 });
+  for (let i = 0; i < SIM_PER_ARM; i++) userRows.push({ id: `s${i}`, name: `${FIRST[i % 20]} S${i}`, avatarColor: pick(PALETTE), cohort: "solo", joinedAt: t0 });
   await db.insert(s.users).values(userRows);
 
-  const circleNames = ["Sunday Circle", ...Array.from({ length: 19 }, (_, i) => `Circle ${i + 2}`)];
+  const circleNames = ["Sunday Circle", ...Array.from({ length: SIM_PER_ARM / 5 }, (_, i) => `Circle ${i + 2}`)];
   const circles = await db.insert(s.circles).values(circleNames.map((name) => ({ name, createdAt: t0 }))).returning();
   const memberRows: (typeof s.circleMembers.$inferInsert)[] = DEMO_USER_IDS.map((userId, i) => ({
     circleId: circles[0].id, userId, role: i === 0 ? "host" : "member", joinedAt: t0,
   }));
-  for (let i = 0; i < 95; i++) memberRows.push({ circleId: circles[1 + Math.floor(i / 5)].id, userId: `c${i}`, role: i % 5 === 0 ? "host" : "member", joinedAt: t0 });
+  for (let i = 0; i < SIM_PER_ARM; i++) memberRows.push({ circleId: circles[1 + Math.floor(i / 5)].id, userId: `c${i}`, role: i % 5 === 0 ? "host" : "member", joinedAt: t0 });
   await db.insert(s.circleMembers).values(memberRows);
 
   // ---------- simulation ----------
