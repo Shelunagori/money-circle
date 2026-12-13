@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, isNull, lt, sql, isNotNull } from "drizzle
 import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { logEvent } from "@/lib/events";
+import { inTx, isUniqueViolation } from "@/lib/db/tx";
 import { detectMoneyMentions, type MoneyMention } from "./amounts";
 import { groupStreak, isoWeek } from "./streak";
 import { canNudge, NUDGE_TEXT, type NudgeCheck } from "./nudge";
@@ -84,13 +85,16 @@ export async function createPost(db: Db, input: {
     .limit(1);
   const warned = !!lastWarning;
   const detectedKinds = [...new Set(mentions.map((x) => x.kind))];
-  const [row] = await db.insert(s.circlePosts).values({
-    circleId: m.circleId, userId: input.userId, kind: input.kind, body, lessonId,
-    amountWarningShown: warned, postedAnyway: mentions.length > 0, detectedKinds, at: now,
-  }).returning({ id: s.circlePosts.id });
-  await logEvent(db, {
-    userId: input.userId, name: "circle_post_created", at: now,
-    props: { kind: input.kind, lesson: input.lessonSlug ?? null, warned, postedAnyway: mentions.length > 0 },
+  const row = await inTx(db, async (tx) => {
+    const [row] = await tx.insert(s.circlePosts).values({
+      circleId: m.circleId, userId: input.userId, kind: input.kind, body, lessonId,
+      amountWarningShown: warned, postedAnyway: mentions.length > 0, detectedKinds, at: now,
+    }).returning({ id: s.circlePosts.id });
+    await logEvent(tx, {
+      userId: input.userId, name: "circle_post_created", at: now,
+      props: { kind: input.kind, lesson: input.lessonSlug ?? null, warned, postedAnyway: mentions.length > 0 },
+  });
+    return row;
   });
   return { status: "posted", id: row.id };
 }
@@ -147,11 +151,13 @@ export async function toggleReaction(db: Db, userId: string, postId: number, emo
   if (!(REACTIONS as readonly string[]).includes(emoji)) throw new Error("Unknown reaction");
   await postInMyCircle(db, userId, postId);
   const where = and(eq(s.reactions.postId, postId), eq(s.reactions.userId, userId), eq(s.reactions.emoji, emoji));
-  const [existing] = await db.select().from(s.reactions).where(where);
-  if (existing) await db.delete(s.reactions).where(where);
-  else await db.insert(s.reactions).values({ postId, userId, emoji });
-  await logEvent(db, { userId, name: "circle_reaction", props: { postId, emoji, on: !existing } });
-  return { on: !existing };
+  return inTx(db, async (tx) => {
+    const [existing] = await tx.select().from(s.reactions).where(where);
+    if (existing) await tx.delete(s.reactions).where(where);
+    else await tx.insert(s.reactions).values({ postId, userId, emoji }).onConflictDoNothing();
+    await logEvent(tx, { userId, name: "circle_reaction", props: { postId, emoji, on: !existing } });
+    return { on: !existing };
+  });
 }
 
 // ---------- safety ----------
@@ -175,11 +181,13 @@ export async function getMuted(db: Db, userId: string) {
 export async function reportPost(db: Db, reporterId: string, postId: number, reason: string) {
   const p = await postInMyCircle(db, reporterId, postId);
   if (p.userId === reporterId) throw new Error("Can't report your own post");
-  const [already] = await db.select().from(s.reports).where(and(eq(s.reports.reporterId, reporterId), eq(s.reports.postId, postId)));
-  if (!already) await db.insert(s.reports).values({ reporterId, postId, reason: reason.slice(0, 200) || "unspecified", at: new Date() });
-  const [{ n }] = await db.select({ n: sql<number>`count(distinct ${s.reports.reporterId})` }).from(s.reports).where(eq(s.reports.postId, postId));
-  if (Number(n) >= HIDE_AFTER_REPORTS) await db.update(s.circlePosts).set({ hidden: true }).where(eq(s.circlePosts.id, postId));
-  await logEvent(db, { userId: reporterId, name: "circle_reported", props: { postId, reason } });
+  await inTx(db, async (tx) => {
+    // One report per person per post (unique index); a repeat or a race is simply a no-op.
+    await tx.insert(s.reports).values({ reporterId, postId, reason: reason.slice(0, 200) || "unspecified", at: new Date() }).onConflictDoNothing();
+    const [{ n }] = await tx.select({ n: sql<number>`count(distinct ${s.reports.reporterId})` }).from(s.reports).where(eq(s.reports.postId, postId));
+    if (Number(n) >= HIDE_AFTER_REPORTS) await tx.update(s.circlePosts).set({ hidden: true }).where(eq(s.circlePosts.id, postId));
+    await logEvent(tx, { userId: reporterId, name: "circle_reported", props: { postId, reason } });
+  });
 }
 
 export async function leaveCircle(db: Db, userId: string, now = new Date()) {
@@ -232,8 +240,15 @@ export async function sendNudge(db: Db, fromId: string, toId: string, now = new 
     .where(and(eq(s.nudges.circleId, o.circleId), gte(s.nudges.at, start), lt(s.nudges.at, end)));
   const check = canNudge({ from: fromId, to: toId, targetCheckedIn: target.checkedIn, sentThisWeek });
   if (!check.ok) return check;
-  await db.insert(s.nudges).values({ circleId: o.circleId, fromUserId: fromId, toUserId: toId, week: isoWeek(now), at: now });
-  await logEvent(db, { userId: fromId, name: "circle_nudge_sent", props: { to: toId }, at: now });
+  try {
+    await inTx(db, async (tx) => {
+      await tx.insert(s.nudges).values({ circleId: o.circleId, fromUserId: fromId, toUserId: toId, week: isoWeek(now), at: now });
+      await logEvent(tx, { userId: fromId, name: "circle_nudge_sent", props: { to: toId }, at: now });
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) return { ok: false, reason: "already_nudged" };
+    throw e;
+  }
   return { ok: true };
 }
 

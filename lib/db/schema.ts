@@ -1,6 +1,7 @@
 import {
-  pgTable, text, integer, boolean, timestamp, jsonb, serial, date, vector, primaryKey, index,
+  pgTable, text, integer, boolean, timestamp, jsonb, serial, date, vector, primaryKey, index, uniqueIndex, check,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const EMBED_DIM = 1024;
 
@@ -20,35 +21,35 @@ export const goals = pgTable("goals", {
   targetCents: integer("target_cents").notNull(),
   balanceCents: integer("balance_cents").notNull().default(0),
   isAutoPot: boolean("is_auto_pot").notNull().default(false),
-});
+}, (t) => [check("goals_target_pos", sql`${t.targetCents} > 0`), check("goals_balance_nonneg", sql`${t.balanceCents} >= 0`)]);
 
 export const autoTransfers = pgTable("auto_transfers", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id),
-  goalId: integer("goal_id").notNull().references(() => goals.id),
+  goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
   amountCents: integer("amount_cents").notNull(),
   cadence: text("cadence", { enum: ["weekly", "biweekly", "monthly"] }).notNull(),
   active: boolean("active").notNull().default(true),
-});
+}, (t) => [uniqueIndex("auto_transfers_goal_uq").on(t.goalId), check("auto_transfers_amount_pos", sql`${t.amountCents} > 0`)]);
 
 export const transactions = pgTable("transactions", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id),
-  goalId: integer("goal_id").notNull().references(() => goals.id),
+  goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
   type: text("type", { enum: ["deposit", "withdraw"] }).notNull(),
   amountCents: integer("amount_cents").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull(),
-});
+}, (t) => [check("transactions_amount_pos", sql`${t.amountCents} > 0`)]);
 
 export const withdrawalAttempts = pgTable("withdrawal_attempts", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id),
-  goalId: integer("goal_id").notNull().references(() => goals.id),
+  goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
   requestedCents: integer("requested_cents").notNull(),
   finalCents: integer("final_cents").notNull(),
   outcome: text("outcome", { enum: ["withdrew_full", "withdrew_less", "kept"] }).notNull(),
   at: timestamp("at", { withTimezone: true }).notNull(),
-});
+}, (t) => [check("withdrawal_amounts_ok", sql`${t.requestedCents} > 0 and ${t.finalCents} >= 0 and ${t.finalCents} <= ${t.requestedCents}`)]);
 
 export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
@@ -57,17 +58,20 @@ export const subscriptions = pgTable("subscriptions", {
   monthlyCents: integer("monthly_cents").notNull(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   status: text("status", { enum: ["active", "cancelled"] }).notNull().default("active"),
-});
+}, (t) => [check("subscriptions_monthly_nonneg", sql`${t.monthlyCents} >= 0`)]);
 
 export const cancelPlans = pgTable("cancel_plans", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id),
-  subscriptionId: integer("subscription_id").notNull().references(() => subscriptions.id),
+  subscriptionId: integer("subscription_id").notNull().references(() => subscriptions.id, { onDelete: "cascade" }),
   dueBy: date("due_by").notNull(),
   status: text("status", { enum: ["planned", "done", "not_yet", "dropped"] }).notNull().default("planned"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   checkedAt: timestamp("checked_at", { withTimezone: true }),
-});
+}, (t) => [
+  // At most one open plan per subscription, enforced by the database, not just the service.
+  uniqueIndex("cancel_plans_one_open_uq").on(t.subscriptionId).where(sql`${t.status} in ('planned', 'not_yet')`),
+]);
 
 export const weeklyActions = pgTable("weekly_actions", {
   id: serial("id").primaryKey(),
@@ -91,7 +95,7 @@ export const rituals = pgTable("rituals", {
   startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   stepsDone: integer("steps_done").notNull().default(0),
-});
+}, (t) => [uniqueIndex("rituals_user_week_uq").on(t.userId, t.week), check("rituals_steps_range", sql`${t.stepsDone} between 0 and 5`)]);
 
 export const gratitudeEntries = pgTable("gratitude_entries", {
   id: serial("id").primaryKey(),
@@ -162,7 +166,7 @@ export const circlePosts = pgTable("circle_posts", {
 });
 
 export const reactions = pgTable("reactions", {
-  postId: integer("post_id").notNull().references(() => circlePosts.id),
+  postId: integer("post_id").notNull().references(() => circlePosts.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => users.id),
   emoji: text("emoji").notNull(),
 }, (t) => [primaryKey({ columns: [t.postId, t.userId, t.emoji] })]);
@@ -170,10 +174,10 @@ export const reactions = pgTable("reactions", {
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
   reporterId: text("reporter_id").notNull().references(() => users.id),
-  postId: integer("post_id").references(() => circlePosts.id),
+  postId: integer("post_id").references(() => circlePosts.id, { onDelete: "cascade" }),
   reason: text("reason").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull(),
-});
+}, (t) => [uniqueIndex("reports_reporter_post_uq").on(t.reporterId, t.postId)]);
 
 export const mutes = pgTable("mutes", {
   muterId: text("muter_id").notNull().references(() => users.id),
@@ -188,7 +192,7 @@ export const nudges = pgTable("nudges", {
   toUserId: text("to_user_id").notNull().references(() => users.id),
   week: date("week").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull(),
-});
+}, (t) => [uniqueIndex("nudges_once_a_week_uq").on(t.circleId, t.fromUserId, t.toUserId, t.week)]);
 
 export const events = pgTable("events", {
   id: serial("id").primaryKey(),

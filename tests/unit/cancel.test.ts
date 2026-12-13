@@ -132,11 +132,9 @@ describe("plan state rules (Dee bug report)", () => {
     expect((await plansFor(subIds[1]))[0].status).toBe("dropped");
   });
 
-  it("bug 1: 'Did it happen?' never lists two plans for one subscription, even if old data has them", async () => {
-    await db.insert(s.cancelPlans).values([
-      { userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-01", status: "not_yet", createdAt: now },
-      { userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-05", status: "planned", createdAt: now },
-    ]);
+  it("bug 1: 'Did it happen?' never lists two plans for one subscription (the database refuses a second open one)", async () => {
+    await db.insert(s.cancelPlans).values({ userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-01", status: "not_yet", createdAt: now });
+    await expect(db.insert(s.cancelPlans).values({ userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-05", status: "planned", createdAt: now })).rejects.toThrow();
     const due = await subs.getDuePlans(db, "maya", now);
     expect(due.map((d) => d.subscriptionName)).toEqual(["FitDaily"]);
   });

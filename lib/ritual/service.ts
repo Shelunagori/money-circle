@@ -2,6 +2,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { logEvent } from "@/lib/events";
+import { inTx } from "@/lib/db/tx";
 import { isoWeek } from "@/lib/circle/streak";
 import { RITUAL_STEPS } from "./steps";
 
@@ -42,19 +43,23 @@ export async function pickSmallThing(db: Db, userId: string, ritualId: number, t
   const r = await own(db, userId, ritualId);
   const t = text.trim().slice(0, 120);
   if (!t) throw new Error("Pick something");
-  await db.delete(s.weeklyActions).where(and(eq(s.weeklyActions.userId, userId), eq(s.weeklyActions.week, r.week), eq(s.weeklyActions.source, "ritual")));
-  await db.insert(s.weeklyActions).values({ userId, week: r.week, text: t, source: "ritual", done: false });
-  await logEvent(db, { userId, name: "small_thing_picked", props: { text: t }, at: now });
+  await inTx(db, async (tx) => {
+    await tx.delete(s.weeklyActions).where(and(eq(s.weeklyActions.userId, userId), eq(s.weeklyActions.week, r.week), eq(s.weeklyActions.source, "ritual")));
+    await tx.insert(s.weeklyActions).values({ userId, week: r.week, text: t, source: "ritual", done: false });
+    await logEvent(tx, { userId, name: "small_thing_picked", props: { text: t }, at: now });
+  });
 }
 
 export async function finishRitual(db: Db, userId: string, ritualId: number, gratitude: string, now = new Date()) {
   const r = await own(db, userId, ritualId);
   const g = gratitude.trim();
   if (!g) throw new Error("A few words of gratitude finish the ritual");
-  await db.update(s.rituals).set({ completedAt: r.completedAt ?? now, stepsDone: RITUAL_STEPS.length }).where(eq(s.rituals.id, ritualId));
-  await db.insert(s.gratitudeEntries).values({ userId, ritualId, text: g.slice(0, 500), at: now });
-  await logEvent(db, { userId, name: "gratitude_saved", props: { ritualId }, at: now });
-  if (!r.completedAt) await logEvent(db, { userId, name: "ritual_completed", props: { week: r.week, steps: RITUAL_STEPS.length }, at: now });
+  await inTx(db, async (tx) => {
+    await tx.update(s.rituals).set({ completedAt: r.completedAt ?? now, stepsDone: RITUAL_STEPS.length }).where(eq(s.rituals.id, ritualId));
+    await tx.insert(s.gratitudeEntries).values({ userId, ritualId, text: g.slice(0, 500), at: now });
+    await logEvent(tx, { userId, name: "gratitude_saved", props: { ritualId }, at: now });
+    if (!r.completedAt) await logEvent(tx, { userId, name: "ritual_completed", props: { week: r.week, steps: RITUAL_STEPS.length }, at: now });
+  });
 }
 
 /** The most recent small thing from an earlier week: what step 2 asks about. */

@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { logEvent } from "@/lib/events";
+import { inTx } from "@/lib/db/tx";
 import { classifyWithdrawal, pauseInfo, type WithdrawOutcome } from "./withdraw";
 
 async function loadGoal(db: Db, userId: string, goalId: number) {
@@ -40,12 +41,14 @@ export async function completeWithdrawal(db: Db, userId: string, goalId: number,
   if (finalCents > g.balanceCents) return { ok: false, reason: "more_than_balance" };
 
   const outcome = classifyWithdrawal(requestedCents, finalCents);
-  await db.insert(s.withdrawalAttempts).values({ userId, goalId, requestedCents, finalCents, outcome, at: now });
-  if (finalCents > 0) {
-    await db.insert(s.transactions).values({ userId, goalId, type: "withdraw", amountCents: finalCents, at: now });
-    await db.update(s.goals).set({ balanceCents: sql`${s.goals.balanceCents} - ${finalCents}` }).where(eq(s.goals.id, goalId));
-  }
-  await logEvent(db, { userId, name: "withdrawal_paused", props: { goalId, outcome, requestedCents, finalCents }, at: now });
+  await inTx(db, async (tx) => {
+    await tx.insert(s.withdrawalAttempts).values({ userId, goalId, requestedCents, finalCents, outcome, at: now });
+    if (finalCents > 0) {
+      await tx.insert(s.transactions).values({ userId, goalId, type: "withdraw", amountCents: finalCents, at: now });
+      await tx.update(s.goals).set({ balanceCents: sql`${s.goals.balanceCents} - ${finalCents}` }).where(eq(s.goals.id, goalId));
+    }
+    await logEvent(tx, { userId, name: "withdrawal_paused", props: { goalId, outcome, requestedCents, finalCents }, at: now });
+  });
   return { ok: true, outcome, balanceCents: g.balanceCents - finalCents };
 }
 
@@ -69,7 +72,9 @@ export async function setAutoTransfer(db: Db, userId: string, goalId: number, t:
   if (!(CADENCES as readonly string[]).includes(t.cadence)) throw new Error("Unknown cadence");
   const [g] = await db.select().from(s.goals).where(and(eq(s.goals.id, goalId), eq(s.goals.userId, userId)));
   if (!g) throw new Error("Goal not found");
-  await db.delete(s.autoTransfers).where(eq(s.autoTransfers.goalId, goalId));
-  await db.insert(s.autoTransfers).values({ userId, goalId, amountCents: t.amountCents, cadence: t.cadence, active: true });
-  await logEvent(db, { userId, name: "auto_transfer_set", props: { goalId, ...t } });
+  await inTx(db, async (tx) => {
+    await tx.delete(s.autoTransfers).where(eq(s.autoTransfers.goalId, goalId));
+    await tx.insert(s.autoTransfers).values({ userId, goalId, amountCents: t.amountCents, cadence: t.cadence, active: true });
+    await logEvent(tx, { userId, name: "auto_transfer_set", props: { goalId, ...t } });
+  });
 }

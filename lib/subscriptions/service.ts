@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { logEvent } from "@/lib/events";
+import { inTx, isUniqueViolation } from "@/lib/db/tx";
 import { followThrough, looksUnused, type PlanStatus } from "./cancel";
 
 const DAY = 86_400_000;
@@ -41,11 +42,20 @@ export async function createCancelPlan(db: Db, userId: string, subscriptionId: n
   if (prior.some((p) => OPEN.includes(p.status))) return { ok: false, reason: "already_planned" };
   // "I'm keeping it" is a decision: don't offer or ask again.
   if (prior.some((p) => p.status === "dropped")) return { ok: false, reason: "kept" };
-  const [row] = await db.insert(s.cancelPlans).values({
-    userId, subscriptionId, dueBy: isoDate(new Date(now.getTime() + dueInDays * DAY)), status: "planned", createdAt: now,
-  }).returning({ id: s.cancelPlans.id });
-  await logEvent(db, { userId, name: "cancel_plan_created", props: { planId: row.id, dueInDays, monthlyCents: sub.monthlyCents }, at: now });
-  return { ok: true, id: row.id };
+  try {
+    const id = await inTx(db, async (tx) => {
+      const [row] = await tx.insert(s.cancelPlans).values({
+        userId, subscriptionId, dueBy: isoDate(new Date(now.getTime() + dueInDays * DAY)), status: "planned", createdAt: now,
+      }).returning({ id: s.cancelPlans.id });
+      await logEvent(tx, { userId, name: "cancel_plan_created", props: { planId: row.id, dueInDays, monthlyCents: sub.monthlyCents }, at: now });
+      return row.id;
+    });
+    return { ok: true, id };
+  } catch (e) {
+    // Lost a race to another request: the database's one-open-plan index said no.
+    if (isUniqueViolation(e)) return { ok: false, reason: "already_planned" };
+    throw e;
+  }
 }
 
 /** Plans whose date has arrived and that haven't been answered: what the ritual asks "Did it happen?" about. */
@@ -68,9 +78,11 @@ export async function checkPlan(db: Db, userId: string, planId: number, answer: 
   if (!OPEN.includes(plan.status)) throw new Error("Plan already answered");
   const patch: Partial<typeof s.cancelPlans.$inferInsert> = { status: answer, checkedAt: now };
   if (answer === "not_yet") patch.dueBy = isoDate(new Date(now.getTime() + 7 * DAY));
-  await db.update(s.cancelPlans).set(patch).where(eq(s.cancelPlans.id, planId));
-  if (answer === "done") await db.update(s.subscriptions).set({ status: "cancelled" }).where(eq(s.subscriptions.id, plan.subscriptionId));
-  await logEvent(db, { userId, name: "cancel_plan_checked", props: { planId, status: answer }, at: now });
+  await inTx(db, async (tx) => {
+    await tx.update(s.cancelPlans).set(patch).where(eq(s.cancelPlans.id, planId));
+    if (answer === "done") await tx.update(s.subscriptions).set({ status: "cancelled" }).where(eq(s.subscriptions.id, plan.subscriptionId));
+    await logEvent(tx, { userId, name: "cancel_plan_checked", props: { planId, status: answer }, at: now });
+  });
   return { dueBy: patch.dueBy ?? plan.dueBy };
 }
 
