@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { FEATURES, PROBLEMS, DECISIONS, GUARDRAILS } from "@/content/review";
+import { testFiles } from "@/scripts/count-tests";
+import counts from "@/content/test-counts.json";
+
+const pageExists = (route: string) => {
+  const base = route.split("?")[0].replace(/^\//, "");
+  return ["app/(app)", "app"].some((d) => existsSync(`${d}/${base ? base + "/" : ""}page.tsx`));
+};
+
+describe("review content", () => {
+  it("maps all 10 Part A features to a real screen", () => {
+    expect(FEATURES).toHaveLength(10);
+    for (const f of FEATURES) expect(pageExists(f.route), f.route).toBe(true);
+  });
+  it("covers the 4 open problems as principle → problem → built → measured", () => {
+    expect(PROBLEMS.map((p) => p.key)).toEqual(["peer", "cancel", "withdraw", "measure"]);
+    for (const p of PROBLEMS) {
+      for (const k of ["source", "problem", "built", "measured"] as const) expect(p[k].length).toBeGreaterThan(20);
+      expect(pageExists(p.route), p.route).toBe(true);
+    }
+  });
+  it("cites the report principle behind each problem", () => {
+    expect(PROBLEMS.map((p) => p.source.match(/^Principle (\d)/)?.[1])).toEqual(["3", "4", "1", "5"]);
+  });
+  it("lists guardrails and decisions", () => {
+    expect(GUARDRAILS.length).toBeGreaterThanOrEqual(4);
+    expect(DECISIONS.length).toBeGreaterThanOrEqual(4);
+  });
+  it("test counts are current (run `npm run counts` if this fails)", () => {
+    expect({ unitFiles: counts.unitFiles, e2eFiles: counts.e2eFiles }).toEqual(testFiles());
+    expect(counts.unit).toBeGreaterThan(counts.unitFiles);
+    expect(counts.e2e).toBeGreaterThanOrEqual(counts.e2eFiles);
+  });
+});
+
+describe("README", () => {
+  const md = readFileSync("README.md", "utf8");
+  it("has the required sections", () => {
+    for (const h of ["## What it is", "## How it maps to the report", "## Run it locally", "## Live demo"]) expect(md).toContain(h);
+  });
+  it("says it's unofficial, synthetic and unaffiliated", () => {
+    expect(md).toMatch(/unofficial/i);
+    expect(md).toMatch(/synthetic/i);
+    expect(md).toMatch(/not affiliated with Mary & Pip/i);
+  });
+  it("credits the report licence", () => expect(md).toMatch(/CC BY 4\.0/));
+});
