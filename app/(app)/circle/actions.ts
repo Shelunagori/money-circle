@@ -1,52 +1,67 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db/client";
-import { getCurrentUser } from "@/lib/demo-user";
+import { requireDemoUser } from "@/lib/demo-user";
 import * as circle from "@/lib/circle/service";
+import { S, parseInput, INVALID } from "@/lib/validation";
 
 const done = () => revalidatePath("/circle");
 
-export async function postAction(input: { kind: circle.PostKind; body: string; lessonSlug?: string; confirmed?: boolean; warned?: boolean }) {
-  const me = await getCurrentUser();
-  const r = await circle.createPost(await getDb(), { ...input, userId: me.id });
+/** `confirmed` only means "she tapped Share as is"; what was detected and whether she was warned are decided on the server. */
+export async function postAction(input: { kind: circle.PostKind; body: string; lessonSlug?: string; confirmed?: boolean }) {
+  const p = parseInput(S.post, input);
+  if (!p.ok) return { status: "invalid" as const, reason: "That post couldn't be sent. Please try again." };
+  const me = await requireDemoUser();
+  const r = await circle.createPost(await getDb(), { ...p.data, userId: me.id });
   if (r.status === "posted") done();
   return r;
 }
 
 export async function reactAction(postId: number, emoji: string) {
-  const me = await getCurrentUser();
-  await circle.toggleReaction(await getDb(), me.id, postId, emoji);
+  const p = parseInput(S.react, { postId, emoji });
+  if (!p.ok) return INVALID;
+  const me = await requireDemoUser();
+  await circle.toggleReaction(await getDb(), me.id, p.data.postId, p.data.emoji);
   done();
+  return { ok: true as const };
 }
 
 export async function nudgeAction(toId: string) {
-  const me = await getCurrentUser();
-  const r = await circle.sendNudge(await getDb(), me.id, toId);
+  const p = parseInput(S.nudge, { toId });
+  if (!p.ok) return INVALID;
+  const me = await requireDemoUser();
+  const r = await circle.sendNudge(await getDb(), me.id, p.data.toId);
   done();
   return r;
 }
 
 export async function muteAction(userId: string, on: boolean) {
-  const me = await getCurrentUser();
+  const p = parseInput(S.mute, { userId, on });
+  if (!p.ok) return INVALID;
+  const me = await requireDemoUser();
   const db = await getDb();
-  if (on) await circle.muteUser(db, me.id, userId); else await circle.unmuteUser(db, me.id, userId);
+  if (p.data.on) await circle.muteUser(db, me.id, p.data.userId); else await circle.unmuteUser(db, me.id, p.data.userId);
   done();
+  return { ok: true as const };
 }
 
 export async function reportAction(postId: number, reason: string) {
-  const me = await getCurrentUser();
-  await circle.reportPost(await getDb(), me.id, postId, reason);
+  const p = parseInput(S.report, { postId, reason });
+  if (!p.ok) return INVALID;
+  const me = await requireDemoUser();
+  await circle.reportPost(await getDb(), me.id, p.data.postId, p.data.reason);
   done();
+  return { ok: true as const };
 }
 
 export async function leaveAction() {
-  const me = await getCurrentUser();
+  const me = await requireDemoUser();
   await circle.leaveCircle(await getDb(), me.id);
   done();
 }
 
 export async function rejoinAction() {
-  const me = await getCurrentUser();
+  const me = await requireDemoUser();
   await circle.rejoinCircle(await getDb(), me.id);
   done();
 }

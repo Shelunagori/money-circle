@@ -1,0 +1,1 @@
+ALTER TABLE "circle_posts" ADD COLUMN "detected_kinds" jsonb DEFAULT '[]'::jsonb NOT NULL;

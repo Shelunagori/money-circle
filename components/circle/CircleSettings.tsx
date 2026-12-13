@@ -14,7 +14,7 @@ export function CircleSettings({ muted, circleName }: { muted: { id: string; nam
             {muted.map((u) => (
               <li key={u.id} className="flex items-center justify-between">
                 <span>{u.name}</span>
-                <button className="underline" disabled={pending} onClick={() => start(() => muteAction(u.id, false))}>Unmute</button>
+                <button className="underline" disabled={pending} onClick={() => start(async () => { await muteAction(u.id, false); })}>Unmute</button>
               </li>
             ))}
           </ul>

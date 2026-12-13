@@ -66,3 +66,11 @@ describe("respectful framing of the report", () => {
   });
 });
 
+describe("/review labels", () => {
+  it("labels each card's observation 'What we noticed', not 'Problem'", () => {
+    const page = readFileSync("app/review/page.tsx", "utf8");
+    expect(page).toContain(">What we noticed</dt>");
+    expect(page).not.toContain(">Problem</dt>");
+  });
+});
+

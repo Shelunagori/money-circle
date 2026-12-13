@@ -15,7 +15,6 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>(initialKind ?? (lessonSlug ? "reflection" : "one_small_thing"));
   const [body, setBody] = useState("");
   const [warning, setWarning] = useState<MoneyMention[] | null>(null);
-  const [warned, setWarned] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
@@ -24,11 +23,11 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
   const submit = (confirmed = false) => start(async () => {
     setMsg(null); setFailed(false);
     let r: Awaited<ReturnType<typeof postAction>>;
-    try { r = await postAction({ kind, body, lessonSlug: kind === "reflection" ? lessonSlug : undefined, confirmed, warned }); }
+    try { r = await postAction({ kind, body, lessonSlug: kind === "reflection" ? lessonSlug : undefined, confirmed }); }
     catch { setFailed(true); return; } // keep the draft; nothing was posted
-    if (r.status === "needs_confirm") { setWarning(r.mentions); setWarned(true); return; }
+    if (r.status === "needs_confirm") { setWarning(r.mentions); return; }
     if (r.status === "invalid") { setMsg(r.reason); return; }
-    setBody(""); setWarning(null); setWarned(false); setMsg("Shared with your circle.");
+    setBody(""); setWarning(null); setMsg("Shared with your circle.");
   });
 
   const hint = KINDS.find((k) => k.id === kind)!.hint;

@@ -15,6 +15,13 @@
       "when": 1797159851791,
       "tag": "0001_chunk_embedder",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797194139328,
+      "tag": "0002_detected_kinds",
+      "breakpoints": true
     }
   ]
 }

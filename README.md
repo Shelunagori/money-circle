@@ -92,7 +92,7 @@ There are no REST API routes. All writes are server actions, and each one checks
 
 ## What's left for production
 
-- Real auth (passkeys / email), per-user authorisation on every query, and row-level security in Supabase.
+- Real auth (passkeys / email) and row-level security in Supabase. The demo cookie only picks which synthetic person you are; it is not authentication. Server actions already validate input (Zod) and check membership and ownership on the server.
 - Bank data via an aggregator. Subscription detection would then come from real transactions instead of the seed.
 - Server-side moderation of Circle reports, plus a rate limit on posting and nudges.
 - An Ask cap per account, not per cookie. Evaluation sets for the retrieval cutoff on each embedder.
@@ -126,7 +126,7 @@ DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 
 
 | Suite | Count | Command |
 |---|---|---|
-| Unit (Vitest, offline, mock provider) | 251 | `npm test` |
+| Unit (Vitest, offline, mock provider) | 270 | `npm test` |
 | E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 29 | `npm run test:e2e` |
 
 `npm run counts` refreshes those counts; `/review` shows them live.

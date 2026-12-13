@@ -34,14 +34,16 @@ export function RitualFlow(p: Props) {
   useEffect(() => setRoot(document.getElementById("sheet-root")), []);
 
   const step = i < 5 ? RITUAL_STEPS[i] : null;
-  const next = (before?: () => Promise<void>) => start(async () => {
+  // Actions return { ok: false } for refused input; treat that like a failed save.
+  const must = (r: { ok: boolean } | undefined) => { if (r && !r.ok) throw new Error("refused"); };
+  const next = (before?: () => Promise<{ ok: boolean } | undefined>) => start(async () => {
     setErr("");
-    try { if (before) await before(); await stepAction(p.ritualId, i + 1); setI(i + 1); }
+    try { if (before) must(await before()); must(await stepAction(p.ritualId, i + 1)); setI(i + 1); }
     catch { setErr("That didn't save. Mind trying again?"); }
   });
   const finish = () => start(async () => {
     setErr("");
-    try { await finishAction(p.ritualId, grat); setI(5); } catch { setErr("That didn't save. Mind trying again?"); }
+    try { must(await finishAction(p.ritualId, grat)); setI(5); } catch { setErr("That didn't save. Mind trying again?"); }
   });
 
   const cta = !step ? null

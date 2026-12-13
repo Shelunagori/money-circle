@@ -45,13 +45,15 @@ describe("createPost", () => {
     expect(await ev("circle_amount_warning")).toHaveLength(1);
   });
   it("never blocks: confirming posts it anyway, flagged as such", async () => {
-    const r = await circle.createPost(db, { userId: "maya", kind: "win", body: "Saved $500 this month", confirmed: true, warned: true, now });
+    await circle.createPost(db, { userId: "maya", kind: "win", body: "Saved $500 this month", now }); // the server shows the warning
+    const r = await circle.createPost(db, { userId: "maya", kind: "win", body: "Saved $500 this month", confirmed: true, now: new Date(now.getTime() + 30_000) });
     expect(r.status).toBe("posted");
     const [p] = await db.select().from(s.circlePosts);
     expect(p).toMatchObject({ amountWarningShown: true, postedAnyway: true });
   });
   it("records when someone edited the amount out after the warning", async () => {
-    await circle.createPost(db, { userId: "maya", kind: "win", body: "Saved a little this month", warned: true, now });
+    await circle.createPost(db, { userId: "maya", kind: "win", body: "Saved $500 this month", now });
+    await circle.createPost(db, { userId: "maya", kind: "win", body: "Saved a little this month", now: new Date(now.getTime() + 30_000) });
     const [p] = await db.select().from(s.circlePosts);
     expect(p).toMatchObject({ amountWarningShown: true, postedAnyway: false });
   });

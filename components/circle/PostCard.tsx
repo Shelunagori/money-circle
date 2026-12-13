@@ -19,7 +19,11 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
   // Any failed action: nothing changed on the server, so the card stays as it was and says so.
   const run = (fn: () => Promise<unknown>, what: string, after?: () => void) => start(async () => {
     setError(null);
-    try { await fn(); after?.(); } catch { setError(`Couldn't ${what}. Check your connection and try again.`); }
+    try {
+      const r = await fn();
+      if (r && typeof r === "object" && "ok" in r && r.ok === false) throw new Error("refused");
+      after?.();
+    } catch { setError(`Couldn't ${what}. Check your connection and try again.`); }
   });
   const count = (e: string) => post.reactions.find((r) => r.emoji === e);
 

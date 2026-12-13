@@ -77,7 +77,7 @@ export default function ReviewPage() {
               </div>
               <dl className="mt-3 grid gap-3 text-[14px] sm:grid-cols-[150px_1fr]">
                 <dt className="font-semibold">From the report</dt><dd>{p.source}</dd>
-                <dt className="font-semibold">Problem</dt><dd>{p.problem}</dd>
+                <dt className="font-semibold">What we noticed</dt><dd>{p.problem}</dd>
                 <dt className="font-semibold">What I built</dt><dd>{p.built}</dd>
                 <dt className="font-semibold">How it's measured</dt><dd>{p.measured}</dd>
               </dl>

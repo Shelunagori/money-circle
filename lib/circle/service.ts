@@ -52,8 +52,11 @@ export type CreatePostResult =
  *  - confirmed → posted, flagged postedAnyway
  *  - `warned` but edited clean → posted, flagged amountWarningShown only
  */
+/** How long a shown amount warning counts as "she was warned" for her next post. */
+const WARNING_WINDOW_MS = 30 * 60_000;
+
 export async function createPost(db: Db, input: {
-  userId: string; kind: PostKind; body: string; lessonSlug?: string; confirmed?: boolean; warned?: boolean; now?: Date;
+  userId: string; kind: PostKind; body: string; lessonSlug?: string; confirmed?: boolean; now?: Date;
 }): Promise<CreatePostResult> {
   const now = input.now ?? new Date();
   const body = input.body.trim();
@@ -74,10 +77,16 @@ export async function createPost(db: Db, input: {
     const [l] = await db.select({ id: s.lessons.id }).from(s.lessons).where(eq(s.lessons.slug, input.lessonSlug));
     lessonId = l?.id ?? null;
   }
-  const warned = !!input.warned || mentions.length > 0;
+  // The server decides both flags: never trust a client's "warned"/"confirmed" to describe what happened.
+  const [lastWarning] = await db.select({ at: s.events.at }).from(s.events)
+    .where(and(eq(s.events.userId, input.userId), eq(s.events.name, "circle_amount_warning"),
+      gte(s.events.at, new Date(now.getTime() - WARNING_WINDOW_MS)), sql`${s.events.at} <= ${now.toISOString()}`))
+    .limit(1);
+  const warned = !!lastWarning;
+  const detectedKinds = [...new Set(mentions.map((x) => x.kind))];
   const [row] = await db.insert(s.circlePosts).values({
     circleId: m.circleId, userId: input.userId, kind: input.kind, body, lessonId,
-    amountWarningShown: warned, postedAnyway: mentions.length > 0, at: now,
+    amountWarningShown: warned, postedAnyway: mentions.length > 0, detectedKinds, at: now,
   }).returning({ id: s.circlePosts.id });
   await logEvent(db, {
     userId: input.userId, name: "circle_post_created", at: now,
@@ -149,6 +158,8 @@ export async function toggleReaction(db: Db, userId: string, postId: number, emo
 
 export async function muteUser(db: Db, muterId: string, mutedId: string) {
   if (muterId === mutedId) throw new Error("Can't mute yourself");
+  const m = await requireMembership(db, muterId);
+  if (!m.members.some((x) => x.id === mutedId)) throw new Error("Not in your circle");
   await db.insert(s.mutes).values({ muterId, mutedId, at: new Date() }).onConflictDoNothing();
   await logEvent(db, { userId: muterId, name: "circle_muted", props: { muted: mutedId } });
 }

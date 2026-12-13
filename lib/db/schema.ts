@@ -155,6 +155,8 @@ export const circlePosts = pgTable("circle_posts", {
   lessonId: integer("lesson_id").references(() => lessons.id),
   amountWarningShown: boolean("amount_warning_shown").notNull().default(false),
   postedAnyway: boolean("posted_anyway").notNull().default(false),
+  /** What the server's amount detector found: kinds only ("amount" / "keyword"), never the matched text. */
+  detectedKinds: jsonb("detected_kinds").$type<string[]>().notNull().default([]),
   hidden: boolean("hidden").notNull().default(false),
   at: timestamp("at", { withTimezone: true }).notNull(),
 });

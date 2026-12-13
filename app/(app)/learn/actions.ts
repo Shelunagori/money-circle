@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { ASK_COOKIE, ASK_LIMIT_TEXT, checkAskQuota } from "@/lib/rag/quota";
 import { getDb } from "@/lib/db/client";
 import { logEvent } from "@/lib/events";
-import { getCurrentUser } from "@/lib/demo-user";
+import { requireDemoUser } from "@/lib/demo-user";
+import { S, parseInput } from "@/lib/validation";
 import { getLesson } from "@/content/lessons";
 import { answerQuestion, type AnswerResult } from "@/lib/rag/answer";
 import { getEmbedder } from "@/lib/llm/embed";
@@ -12,9 +13,10 @@ import { getChat } from "@/lib/llm/chat";
 type LessonEvent = "lesson_started" | "lesson_step_viewed" | "lesson_completed";
 
 export async function trackLesson(name: LessonEvent, slug: string, step: number) {
-  if (!getLesson(slug)) return;
-  const me = await getCurrentUser();
-  await logEvent(await getDb(), { userId: me.id, name, props: { slug, step } });
+  const p = parseInput(S.trackLesson, { name, slug, step });
+  if (!p.ok || !getLesson(p.data.slug)) return;
+  const me = await requireDemoUser();
+  await logEvent(await getDb(), { userId: me.id, name: p.data.name, props: { slug: p.data.slug, step: p.data.step } });
 }
 
 export async function ask(_prev: AnswerResult | null, form: FormData): Promise<AnswerResult> {
@@ -23,9 +25,12 @@ export async function ask(_prev: AnswerResult | null, form: FormData): Promise<A
 }
 
 /** One question, answered on its own: no earlier turns are sent to the model. */
-export async function askOne(question: string): Promise<AnswerResult> {
+export async function askOne(input: string): Promise<AnswerResult> {
+  const p = parseInput(S.ask, { question: input });
+  if (!p.ok) return { kind: "invalid", text: "Please ask a question of up to 500 characters.", citations: [], related: [] };
+  const question = p.data.question;
   const db = await getDb();
-  const me = await getCurrentUser();
+  const me = await requireDemoUser();
   const jar = await cookies();
   let client = jar.get(ASK_COOKIE)?.value;
   if (!client || !/^[0-9a-f-]{36}$/.test(client)) {
