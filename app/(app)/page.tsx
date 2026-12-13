@@ -43,7 +43,7 @@ export default async function Home() {
   ]);
   const done = ritual?.completedAt ? 5 : ritual?.stepsDone ?? 0;
   const next = done >= 5 ? null : RITUAL_STEPS[done];
-  const unused = review.items.filter((i) => i.maybeUnused && !i.plan).length;
+  const unused = review.items.filter((i) => i.maybeUnused && i.canPlan).length;
   const hero = photo("hero");
 
   return (

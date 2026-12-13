@@ -3,10 +3,10 @@ import { useState, useTransition } from "react";
 import { planCancelAction } from "@/app/(app)/subscriptions/actions";
 import { formatCents } from "@/lib/money";
 import { Sheet } from "@/components/ui/Sheet";
+import { shortDate } from "@/lib/subscriptions/cancel";
 
-type Item = { id: number; name: string; monthlyCents: number; lastUsedLabel: string; maybeUnused: boolean; plan: { dueBy: string } | null };
+type Item = { id: number; name: string; monthlyCents: number; lastUsedLabel: string; maybeUnused: boolean; plan: { dueBy: string } | null; kept: boolean; canPlan: boolean };
 const WHEN = [[3, "In 3 days"], [7, "This week"], [14, "In two weeks"]] as const;
-const fmtDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 export function SubscriptionRow({ item }: { item: Item }) {
   const [picking, setPicking] = useState(false);
@@ -22,10 +22,12 @@ export function SubscriptionRow({ item }: { item: Item }) {
       </div>
       <div className="mt-2">
         {item.plan ? (
-          <p className="text-[13px] text-forest-700">Planning to cancel by {fmtDate(item.plan.dueBy)}. We'll check in then.</p>
-        ) : (
+          <p className="text-[13px] text-forest-700" data-testid="plan-status">Planning to cancel by {shortDate(item.plan.dueBy)}. We'll check in then.</p>
+        ) : item.kept ? (
+          <p className="text-[13px] text-forest-700" data-testid="plan-status">You decided to keep this one.</p>
+        ) : item.canPlan ? (
           <button className="pressable text-[13px] underline" onClick={() => setPicking(true)}>Plan to cancel</button>
-        )}
+        ) : null}
         <Sheet open={picking} onClose={() => setPicking(false)} title={`Cancel ${item.name} by…`}>
           <div className="space-y-3" role="group" aria-label={`When will you cancel ${item.name}?`}>
             <p className="text-[14px] text-forest-700">Pick a date that feels doable. Your next ritual will ask how it went, and "not yet" is a fine answer.</p>

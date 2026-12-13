@@ -13,8 +13,9 @@ export async function planCancelAction(subscriptionId: number, dueInDays: number
 
 export async function checkPlanAction(planId: number, answer: subs.CheckAnswer) {
   const me = await getCurrentUser();
-  await subs.checkPlan(await getDb(), me.id, planId, answer);
+  const r = await subs.checkPlan(await getDb(), me.id, planId, answer);
   revalidatePath("/subscriptions");
   revalidatePath("/ritual");
+  return r;
 }
 

@@ -11,3 +11,7 @@ export function followThrough(statuses: PlanStatus[]) {
   const checked = done + notYet + dropped;
   return { planned: statuses.length, done, notYet, dropped, open, rate: checked ? done / checked : null };
 }
+
+export const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/** Same date the list shows, so the card and the row never disagree. */
+export const notYetReply = (dueBy: string) => `No problem. We'll ask again on ${shortDate(dueBy)}.`;

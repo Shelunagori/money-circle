@@ -110,3 +110,31 @@ describe("seed: phase 5 demo state", () => {
     expect(due.some((d) => d.status === "planned")).toBe(true);
   });
 });
+
+describe("seed cancel plans", () => {
+  it("never seeds two open plans for one subscription", async () => {
+    const rows = await db.select().from(s.cancelPlans).where(sql`${s.cancelPlans.status} in ('planned','not_yet')`);
+    const sids = rows.map((r) => r.subscriptionId);
+    expect(sids.length).toBe(new Set(sids).size);
+  });
+
+  it("never seeds more than one plan per subscription for demo users", async () => {
+    const rows = await db.select().from(s.cancelPlans).where(sql`${s.cancelPlans.userId} in ${DEMO_USER_IDS}`);
+    const sids = rows.map((r) => r.subscriptionId);
+    expect(sids.length).toBe(new Set(sids).size);
+  });
+
+  it("every 'done' plan's subscription is cancelled", async () => {
+    const rows = await db.select({ st: s.subscriptions.status }).from(s.cancelPlans)
+      .innerJoin(s.subscriptions, eq(s.subscriptions.id, s.cancelPlans.subscriptionId)).where(eq(s.cancelPlans.status, "done"));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.st === "cancelled")).toBe(true);
+  });
+
+  it("no open plan points at a cancelled subscription", async () => {
+    const rows = await db.select({ st: s.subscriptions.status }).from(s.cancelPlans)
+      .innerJoin(s.subscriptions, eq(s.subscriptions.id, s.cancelPlans.subscriptionId)).where(sql`${s.cancelPlans.status} in ('planned','not_yet')`);
+    expect(rows.every((r) => r.st === "active")).toBe(true);
+  });
+});
+

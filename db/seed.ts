@@ -11,7 +11,7 @@
 import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import type { EventName } from "@/lib/events";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { LESSONS } from "@/content/lessons";
 import { ingestLessons } from "@/lib/rag/ingest";
 import { localEmbedder, type Embedder } from "@/lib/llm/embed";
@@ -209,8 +209,9 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
     ).returning();
 
     const cancels = demoCancel.get(id) ?? [];
-    for (const [k, c] of cancels.entries()) {
-      const sub = subs[k % subs.length];
+    // One plan per subscription, ever: a user with more past plans than subscriptions just gets fewer.
+    for (const [k, c] of cancels.slice(0, subs.length).entries()) {
+      const sub = subs[k];
       await db.insert(s.cancelPlans).values({
         userId: id, subscriptionId: sub.id, dueBy: isoDate(weekStart(c.week + 1)),
         status: c.done ? "done" : "not_yet", createdAt: weekStart(c.week), checkedAt: weekStart(c.week + 1),
@@ -221,7 +222,7 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
     // Maya: one open plan that's due now, so the "Did it happen?" check-in is always demoable.
     if (id === "maya") {
       const open = new Set((await db.select({ sid: s.cancelPlans.subscriptionId }).from(s.cancelPlans)
-        .where(and(eq(s.cancelPlans.userId, id), inArray(s.cancelPlans.status, ["planned", "not_yet"])))).map((x) => x.sid));
+        .where(eq(s.cancelPlans.userId, id))).map((x) => x.sid)); // any plan, not just open ones
       const active = await db.select().from(s.subscriptions).where(and(eq(s.subscriptions.userId, id), eq(s.subscriptions.status, "active")));
       const target = active.find((x) => !open.has(x.id));
       if (target) await db.insert(s.cancelPlans).values({

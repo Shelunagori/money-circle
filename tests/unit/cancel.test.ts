@@ -113,3 +113,79 @@ describe("cancel plans", () => {
     expect(await subs.getFollowThrough(db, "maya")).toMatchObject({ planned: 3, done: 1, notYet: 1, open: 1, rate: 0.5 });
   });
 });
+
+describe("plan state rules (Dee bug report)", () => {
+  const dec14 = new Date("2026-12-14T15:00:00Z");
+  const plansFor = (sid: number) => db.select().from(s.cancelPlans).where(eq(s.cancelPlans.subscriptionId, sid));
+
+  it("bug 1: after 'I'm keeping it', no new plan can be made for that subscription", async () => {
+    const { id } = (await subs.createCancelPlan(db, "maya", subIds[1], 3, now)) as { ok: true; id: number };
+    await subs.checkPlan(db, "maya", id, "dropped", now);
+    expect(await subs.createCancelPlan(db, "maya", subIds[1], 7, now)).toEqual({ ok: false, reason: "kept" });
+    expect(await plansFor(subIds[1])).toHaveLength(1);
+  });
+
+  it("bug 1: an answered plan can't be answered again, and a closed plan never reopens", async () => {
+    const { id } = (await subs.createCancelPlan(db, "maya", subIds[1], 3, now)) as { ok: true; id: number };
+    await subs.checkPlan(db, "maya", id, "dropped", now);
+    await expect(subs.checkPlan(db, "maya", id, "not_yet", now)).rejects.toThrow();
+    expect((await plansFor(subIds[1]))[0].status).toBe("dropped");
+  });
+
+  it("bug 1: 'Did it happen?' never lists two plans for one subscription, even if old data has them", async () => {
+    await db.insert(s.cancelPlans).values([
+      { userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-01", status: "not_yet", createdAt: now },
+      { userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-05", status: "planned", createdAt: now },
+    ]);
+    const due = await subs.getDuePlans(db, "maya", now);
+    expect(due.map((d) => d.subscriptionName)).toEqual(["FitDaily"]);
+  });
+
+  it("bug 2: the list and the card read the same plan; 'Plan to cancel' is hidden when open or kept", async () => {
+    const { id } = (await subs.createCancelPlan(db, "maya", subIds[1], 3, now)) as { ok: true; id: number };
+    const later = new Date(now.getTime() + 4 * DAY);
+    const [due] = await subs.getDuePlans(db, "maya", later);
+    let item = (await subs.getReview(db, "maya", later)).items.find((i) => i.id === subIds[1])!;
+    expect(item.plan?.id).toBe(due.id);
+    expect(item.canPlan).toBe(false);
+    await subs.checkPlan(db, "maya", id, "dropped", later);
+    item = (await subs.getReview(db, "maya", later)).items.find((i) => i.id === subIds[1])!;
+    expect(item.plan).toBeNull();
+    expect(item.kept).toBe(true);
+    expect(item.canPlan).toBe(false);
+    expect((await subs.getReview(db, "maya", later)).items.find((i) => i.id === subIds[2])!.canPlan).toBe(true);
+  });
+
+  it("bug 3: 'Followed through' counts only 'Yes, cancelled' plans whose subscription is really cancelled", async () => {
+    // A 'done' plan on a subscription that's still active (bad data) must not count.
+    await db.insert(s.cancelPlans).values({ userId: "maya", subscriptionId: subIds[0], dueBy: "2026-12-01", status: "done", createdAt: now });
+    expect((await subs.getFollowThrough(db, "maya")).done).toBe(0);
+    const { id } = (await subs.createCancelPlan(db, "maya", subIds[1], 3, now)) as { ok: true; id: number };
+    await subs.checkPlan(db, "maya", id, "done", now);
+    expect((await subs.getFollowThrough(db, "maya")).done).toBe(1);
+  });
+
+  it("bug 3: 'Plans made' counts subscriptions, not duplicate plan rows", async () => {
+    await db.insert(s.cancelPlans).values([
+      { userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-01", status: "dropped", createdAt: now },
+      { userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-05", status: "planned", createdAt: now },
+      { userId: "maya", subscriptionId: subIds[2], dueBy: "2026-12-05", status: "planned", createdAt: now },
+    ]);
+    expect((await subs.getFollowThrough(db, "maya")).planned).toBe(2);
+  });
+
+  it("bug 4: 'Not yet' on Dec 14 moves the plan to Dec 21, returns that date, and the list shows the same date", async () => {
+    await db.insert(s.cancelPlans).values({ userId: "maya", subscriptionId: subIds[1], dueBy: "2026-12-13", status: "planned", createdAt: now });
+    const [due] = await subs.getDuePlans(db, "maya", dec14);
+    const r = await subs.checkPlan(db, "maya", due.id, "not_yet", dec14);
+    expect(r).toEqual({ dueBy: "2026-12-21" });
+    const item = (await subs.getReview(db, "maya", dec14)).items.find((i) => i.id === subIds[1])!;
+    expect(item.plan?.dueBy).toBe("2026-12-21");
+  });
+
+  it("bug 4: the 'Not yet' reply names the real date instead of 'next week'", async () => {
+    const { notYetReply } = await import("@/lib/subscriptions/cancel");
+    expect(notYetReply("2026-12-21")).toBe("No problem. We'll ask again on Dec 21.");
+  });
+});
+
