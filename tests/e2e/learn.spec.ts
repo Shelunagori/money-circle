@@ -39,6 +39,10 @@ test("ask chat: bubbles, superscript citations with source chips, history, Enter
   await expect(answers.last().getByRole("link", { name: /^Your Brain on Money · steps? [\d–, ]*2/ })).toBeVisible();
   const chipNames = await answers.last().getByRole("list", { name: "Sources" }).getByRole("link").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.split(" · ")[0]));
   expect(new Set(chipNames).size).toBe(chipNames.length);                       // one chip per lesson
+  for (const chip of await answers.last().getByRole("list", { name: "Sources" }).getByRole("link").all()) {
+    expect(await chip.innerText()).toMatch(/^[A-Z][^·]* · steps? [\d–, ]+$/);   // "Lesson · steps 1–3", no leading number range
+    expect(await chip.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true); // wraps, never cut off
+  }
   await expect(answers.last()).toContainText("Educational, not advice.");
 
   const box = page.getByLabel("Your question");

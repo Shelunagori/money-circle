@@ -52,3 +52,17 @@ test("390px: every tab fits the screen and the core flows work by touch", async 
   await expect(page.getByTestId("step-why").or(page.getByTestId("ritual-done"))).toBeVisible();
   await noSideScroll(page);
 });
+
+test("390px: Ask source chips read 'Lesson · steps' and wrap inside the bubble", async ({ page }) => {
+  await page.goto("/learn/ask");
+  await page.getByRole("button", { name: "Why does automatic saving work?" }).click();
+  const answer = page.getByTestId("answer").last();
+  await expect(answer).toHaveAttribute("data-kind", "answer");
+  const bubble = await answer.boundingBox();
+  for (const chip of await answer.getByRole("list", { name: "Sources" }).getByRole("link").all()) {
+    expect(await chip.innerText()).toMatch(/^[A-Z][^·]* · steps? [\d–, ]+$/);
+    expect(await chip.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    const b = (await chip.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(bubble!.x + bubble!.width + 1);
+  }
+});

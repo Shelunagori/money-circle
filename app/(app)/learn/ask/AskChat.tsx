@@ -20,10 +20,10 @@ function Answer({ res, disclaimer }: { res: AnswerResult; disclaimer: string }) 
       {groups.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Sources">
           {groups.map((g) => (
-            <li key={g.slug}>
+            <li key={g.slug} className="min-w-0 max-w-full">
               <Link href={g.href} aria-label={`${g.lessonTitle} · ${g.steps}`}
-                className="pressable inline-flex items-center gap-1 rounded-full bg-cream-50 px-2.5 py-1 text-[12px] ring-1 ring-line">
-                <span className="font-semibold">{formatRange(g.labels)}</span> {g.lessonTitle} · {g.steps}
+                className="pressable inline-block max-w-full whitespace-normal break-words rounded-2xl bg-cream-50 px-2.5 py-1 text-left text-[12px] leading-snug ring-1 ring-line">
+                {g.lessonTitle} · {g.steps}
               </Link>
             </li>
           ))}
