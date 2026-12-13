@@ -74,3 +74,20 @@ describe("/review labels", () => {
   });
 });
 
+describe("README extras", () => {
+  const md = readFileSync("README.md", "utf8");
+  it("has an ER diagram of the key tables", () => {
+    expect(md).toContain("```mermaid\nerDiagram");
+    for (const tbl of ["users", "circle_posts", "cancel_plans", "subscriptions", "goals", "events"]) expect(md).toMatch(new RegExp(`\\b${tbl.toUpperCase()}\\b`));
+  });
+  it("shows 3 screenshots that exist in the repo", () => {
+    const shots = [...md.matchAll(/!\[[^\]]+\]\((docs-public\/[^)]+\.png)\)/g)].map((m) => m[1]);
+    expect(shots).toHaveLength(3);
+    for (const f of shots) expect(existsSync(f), f).toBe(true);
+  });
+  it("says plainly that the dashboard's circle-vs-solo gap is correlation unless assignment is random", () => {
+    expect(md).toMatch(/correlation/i);
+    expect(md).toMatch(/random/i);
+  });
+});
+

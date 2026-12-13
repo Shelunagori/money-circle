@@ -85,7 +85,8 @@ test("leave and rejoin", async ({ page, context }) => {
 });
 
 test("daily post cap: after 10 posts today, the composer says so calmly and keeps the draft", async ({ page, context }) => {
-  await context.addCookies([{ name: "demo_user", value: "priya", url: "http://localhost:3100" }]);
+  // Jo: no other spec needs Jo to post successfully (states.spec only aborts Jo's post), so using up Jo's cap is safe.
+  await context.addCookies([{ name: "demo_user", value: "jo", url: "http://localhost:3100" }]);
   await page.goto("/circle");
   const composer = page.getByTestId("composer");
   const box = composer.getByLabel("Your post");

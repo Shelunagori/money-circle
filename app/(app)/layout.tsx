@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { UserSwitcher } from "@/components/shell/UserSwitcher";
 import { BottomNav } from "@/components/shell/BottomNav";
+import { IntroSheet } from "@/components/shell/IntroSheet";
+import { INTRO_COOKIE } from "@/lib/intro";
+import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
 /** Phone frame on desktop, full width on a phone. */
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const seenIntro = (await cookies()).has(INTRO_COOKIE);
   return (
     <div className="min-h-dvh bg-forest-900 sm:flex sm:items-center sm:justify-center sm:py-4">
       <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-cream-50 sm:h-[min(860px,calc(100dvh-2rem))] sm:w-[400px] sm:rounded-[2.75rem] sm:shadow-2xl sm:ring-8 sm:ring-forest-800">
@@ -22,6 +26,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <BottomNav />
         {/* Bottom sheets and full-screen flows portal in here, so they stay inside the phone frame. */}
         <div id="sheet-root" className="pointer-events-none absolute inset-0 z-40 empty:hidden" />
+        <IntroSheet show={!seenIntro} />
       </div>
     </div>
   );

@@ -3,11 +3,10 @@ import { getDb } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/demo-user";
 import * as circle from "@/lib/circle/service";
 import { getLesson } from "@/content/lessons";
-import { timeAgo } from "@/lib/time";
 import { Card, Eyebrow, Heading, ProgressBar } from "@/components/ui";
 import { LargeTitle } from "@/components/ui/LargeTitle";
 import { Composer } from "@/components/circle/Composer";
-import { PostCard } from "@/components/circle/PostCard";
+import { CircleFeed } from "@/components/circle/CircleFeed";
 import { MemberRow } from "@/components/circle/MemberRow";
 import { CircleSettings } from "@/components/circle/CircleSettings";
 import { Avatar } from "@/components/circle/Avatar";
@@ -73,11 +72,7 @@ export default async function CirclePage({ searchParams }: { searchParams: Promi
 
       <Composer lessonSlug={lesson?.slug} lessonTitle={lesson?.title} initialKind={share === "ritual" ? "one_small_thing" : undefined} />
 
-      <section aria-label="Circle feed" className="space-y-3">
-        {feed.length === 0 ? (
-          <p className="text-[14px] text-forest-700">It's quiet here. Someone has to go first, and it's lovely when they do.</p>
-        ) : feed.map((p) => <PostCard key={p.id} post={p} ago={timeAgo(p.at, now)} />)}
-      </section>
+      <CircleFeed posts={feed} now={now} />
 
       <section aria-label="Members this week">
         <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">This week</p>

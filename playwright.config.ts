@@ -6,7 +6,8 @@ export const E2E_ENV = { LLM_PROVIDER: "mock", EMBED_PROVIDER: "local", PGLITE_D
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
-  use: { baseURL: `http://localhost:${PORT}` },
+  // Every spec starts with the first-visit intro already seen; intro.spec.ts clears it.
+  use: { baseURL: `http://localhost:${PORT}`, storageState: "tests/e2e/seen-intro.json" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec\.ts/ },
     // One run at phone width (390×844, touch), Chromium engine.

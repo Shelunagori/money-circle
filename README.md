@@ -17,6 +17,10 @@ Mary & Pip's research report lists ten app features and names four next steps an
 
 Demo mode: 5 people in one circle, 8 weeks of history, plus 500 simulated people per arm for the dashboard.
 
+> **Reading the dashboard:** the circle and solo arms are simulated, with effect sizes set in the seed, so the dashboard shows what the analysis would report, not evidence. In real use people choose whether to join a circle, so a circle-vs-solo gap would be a correlation, not a cause, until it's tested with random assignment (for example, randomised circle invitations).
+
+![Home](docs-public/home.png) ![Ritual](docs-public/ritual.png) ![Circle](docs-public/circle.png)
+
 ## Architecture
 
 ```mermaid
@@ -43,7 +47,28 @@ flowchart LR
 | Learn | `lessons`, `lesson_steps`, `lesson_chunks` (embedding + embedder name), `lesson_progress` |
 | Research | `events` (name, props, cohort, time): the dashboard is built from this table alone |
 
-Schema: [lib/db/schema.ts](lib/db/schema.ts).
+```mermaid
+erDiagram
+  USERS ||--o{ GOALS : owns
+  GOALS ||--o| AUTO_TRANSFERS : "one per goal"
+  GOALS ||--o{ TRANSACTIONS : has
+  GOALS ||--o{ WITHDRAWAL_ATTEMPTS : has
+  USERS ||--o{ SUBSCRIPTIONS : has
+  SUBSCRIPTIONS ||--o{ CANCEL_PLANS : "at most one open"
+  USERS ||--o{ RITUALS : "one per week"
+  RITUALS ||--o{ GRATITUDE_ENTRIES : ends_with
+  CIRCLES ||--o{ CIRCLE_MEMBERS : has
+  USERS ||--o{ CIRCLE_MEMBERS : joins
+  CIRCLES ||--o{ CIRCLE_POSTS : has
+  CIRCLE_POSTS ||--o{ REACTIONS : gets
+  CIRCLE_POSTS ||--o{ REPORTS : gets
+  CIRCLES ||--o{ NUDGES : "one per pair per week"
+  LESSONS ||--o{ LESSON_STEPS : has
+  LESSON_STEPS ||--o{ LESSON_CHUNKS : "embedded for Ask"
+  USERS ||--o{ EVENTS : "every action, cohort-stamped"
+```
+
+Schema: [lib/db/schema.ts](lib/db/schema.ts). Constraints live in the database, not just the code: one open cancel plan per subscription (partial unique index), one ritual per week, one nudge per pair per week, one report per person per post, checks on amounts and steps, cascades from posts, goals and subscriptions.
 
 ## Routes and server actions
 
@@ -127,8 +152,8 @@ DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 
 
 | Suite | Count | Command |
 |---|---|---|
-| Unit (Vitest, offline, mock provider) | 343 | `npm test` |
-| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 31 | `npm run test:e2e` |
+| Unit (Vitest, offline, mock provider) | 348 | `npm test` |
+| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 32 | `npm run test:e2e` |
 
 `npm run counts` refreshes those counts; `/review` shows them live.
 
