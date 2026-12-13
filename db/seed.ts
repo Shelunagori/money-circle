@@ -11,6 +11,9 @@ import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import type { EventName } from "@/lib/events";
 import { eq } from "drizzle-orm";
+import { LESSONS } from "@/content/lessons";
+import { ingestLessons } from "@/lib/rag/ingest";
+import { localEmbedder, type Embedder } from "@/lib/llm/embed";
 
 export const SEED_ANCHOR = new Date("2026-12-06T20:00:00Z"); // a Sunday evening
 export const WEEKS = 8;
@@ -84,7 +87,8 @@ const GRATITUDE = [
 
 type Ev = { userId: string; cohort: "circle" | "solo"; name: EventName; props: Record<string, unknown>; at: Date };
 
-export async function seed(db: Db) {
+export async function seed(db: Db, opts: { embedder?: Embedder } = {}) {
+  await ingestLessons(db, LESSONS, opts.embedder ?? localEmbedder);
   const r = rng(20261206);
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
   const t0 = weekStart(0);

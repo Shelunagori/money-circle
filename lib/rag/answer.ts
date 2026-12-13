@@ -1,0 +1,51 @@
+import type { Db } from "@/lib/db/client";
+import type { Embedder } from "@/lib/llm/embed";
+import { NOT_IN_LESSONS, type ChatProvider } from "@/lib/llm/chat";
+import { isPersonalAdviceRequest } from "@/lib/safety/advice";
+import { parseCitations, type Citation, type Source } from "./citations";
+import { retrieve } from "./retrieve";
+
+/** Below this similarity, the lessons are treated as not covering the question (no LLM call). */
+export const MIN_SCORE = Number(process.env.RAG_MIN_SCORE ?? 0.22);
+export const MAX_QUESTION = 500;
+
+export const NOT_COVERED_TEXT = "That isn't covered in our lessons yet, so I'd rather not guess. Try asking about saving habits, emergency funds, Roth IRAs or how money feels.";
+export const ADVICE_TEXT = "I can't tell you what to do with your own money, but I can explain how things work. Here are the lessons that cover this topic, and a qualified professional can help with a personal decision.";
+export const DISCLAIMER = "Educational, not advice. Answers come only from Money Circle lessons.";
+
+export const SYSTEM_PROMPT = `You answer questions for a calm, beginner-friendly money education app.
+
+Use only the lesson excerpts in <source> tags. Cite every sentence with the id of the source it came from, like [S1] or [S1, S2]. If the sources do not answer the question, reply with exactly ${NOT_IN_LESSONS} and nothing else.
+
+You explain concepts. You never tell the reader what they personally should do with their money, never recommend specific products, and never give numbers that are not in the sources. Write two to four short sentences in plain, warm language, with no headings or lists.`;
+
+export type AnswerResult = {
+  kind: "answer" | "not_covered" | "advice" | "invalid";
+  text: string;
+  citations: Citation[];
+  related: { slug: string; lessonTitle: string }[];
+  topScore?: number;
+};
+
+export async function answerQuestion(db: Db, deps: { embedder: Embedder; chat: ChatProvider }, raw: string): Promise<AnswerResult> {
+  const question = raw.trim();
+  const empty = { citations: [], related: [] };
+  if (!question || question.length > MAX_QUESTION) return { kind: "invalid", text: "Please ask a question of up to 500 characters.", ...empty };
+
+  const hits = await retrieve(db, deps.embedder, question, 4);
+  const topScore = hits[0]?.score ?? 0;
+  const related = [...new Map(hits.filter((h) => h.score >= MIN_SCORE).map((h) => [h.slug, { slug: h.slug, lessonTitle: h.lessonTitle }])).values()];
+
+  if (isPersonalAdviceRequest(question)) return { kind: "advice", text: ADVICE_TEXT, citations: [], related, topScore };
+
+  const usable = hits.filter((h) => h.score >= MIN_SCORE);
+  if (!usable.length) return { kind: "not_covered", text: NOT_COVERED_TEXT, ...empty, topScore };
+
+  const sources: Source[] = usable.map((h, i) => ({ n: i + 1, slug: h.slug, step: h.step, lessonTitle: h.lessonTitle, stepTitle: h.stepTitle, text: h.text }));
+  const out = await deps.chat.complete({ system: SYSTEM_PROMPT, question, sources });
+  if (!out || out.includes(NOT_IN_LESSONS)) return { kind: "not_covered", text: NOT_COVERED_TEXT, ...empty, topScore };
+
+  const parsed = parseCitations(out, sources);
+  if (!parsed.citations.length) return { kind: "not_covered", text: NOT_COVERED_TEXT, ...empty, topScore };
+  return { kind: "answer", text: parsed.text, citations: parsed.citations, related, topScore };
+}

@@ -71,3 +71,12 @@ describe("seed", () => {
     expect(a[0].n).toEqual(b[0].n);
   });
 });
+
+describe("seed: learn library", () => {
+  it("ingests all lessons with embedded chunks", async () => {
+    expect(await count(s.lessons)).toBe(5);
+    expect(await count(s.lessonSteps)).toBe(25);
+    const [r] = await db.select({ n: sql<number>`count(*)` }).from(s.lessonChunks).where(sql`${s.lessonChunks.embedding} is not null`);
+    expect(Number(r.n)).toBeGreaterThanOrEqual(25);
+  });
+});
