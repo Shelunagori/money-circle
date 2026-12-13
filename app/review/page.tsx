@@ -2,7 +2,6 @@ import Link from "next/link";
 import { FEATURES, PROBLEMS, GUARDRAILS, DECISIONS, DATA_MODEL, RAG_FLOW } from "@/content/review";
 import { KNOWN_LIMITATIONS } from "@/content/limitations";
 import counts from "@/content/test-counts.json";
-import { POC_NOTICE } from "@/components/shell/PocNotice";
 
 export const metadata = { title: "Engineering review · Money Circle POC" };
 const REPO = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/Shelunagori/money-circle";
@@ -145,8 +144,7 @@ export default function ReviewPage() {
       </div>
 
       <footer className="border-t border-line pt-6 text-[13px] text-forest-700">
-        <p>{POC_NOTICE}</p>
-        <p className="mt-1">Design reference: Mary &amp; Pip's research report (CC BY 4.0). All microcopy here is original.</p>
+        <p>Design reference: Mary &amp; Pip's research report (CC BY 4.0). All microcopy here is original.</p>
       </footer>
     </main>
   );

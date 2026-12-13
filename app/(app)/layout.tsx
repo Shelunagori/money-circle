@@ -1,6 +1,5 @@
 import { UserSwitcher } from "@/components/shell/UserSwitcher";
 import { BottomNav } from "@/components/shell/BottomNav";
-import { PocNotice } from "@/components/shell/PocNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +16,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <BottomNav />
-        <PocNotice className="shrink-0 bg-white px-4 pb-1.5" />
         {/* Bottom sheets and full-screen flows portal in here, so they stay inside the phone frame. */}
         <div id="sheet-root" className="pointer-events-none absolute inset-0 z-40 empty:hidden" />
       </div>

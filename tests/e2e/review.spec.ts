@@ -11,5 +11,4 @@ test("/review: case study with problems, limitations, counts and links", async (
   await expect(page.getByRole("img", { name: /architecture/i })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the live demo" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("link", { name: /GitHub/ })).toBeVisible();
-  await expect(page.getByText(/not affiliated with Mary & Pip/)).toBeVisible();
 });

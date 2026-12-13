@@ -5,7 +5,6 @@ import { LineChart } from "@/components/research/LineChart";
 import { OutcomeBars } from "@/components/research/OutcomeBars";
 import { DataTable } from "@/components/research/DataTable";
 import { SERIES } from "@/components/research/palette";
-import { POC_NOTICE } from "@/components/shell/PocNotice";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Research dashboard · Money Circle POC" };
@@ -128,7 +127,6 @@ export default async function ResearchPage() {
 
       <footer className="flex justify-between text-[12px] text-forest-700">
         <Link href="/" className="underline">← Back to the app</Link>
-        <span>{POC_NOTICE}</span>
       </footer>
     </main>
   );

@@ -3,7 +3,6 @@ import { test, expect } from "@playwright/test";
 test("research dashboard: headlines, charts with hover, tables, event log, synthetic label", async ({ page }) => {
   await page.goto("/research");
   await expect(page.getByTestId("synthetic-banner")).toContainText("Synthetic data");
-  await expect(page.getByText("Unofficial POC, synthetic data")).toBeVisible();
   for (const k of ["ritual", "retention", "cancel", "withdrawal", "pulse"]) {
     await expect(page.getByTestId(`headline-${k}`)).toContainText("95% CI");
   }

@@ -7,7 +7,6 @@ import { RITUAL_STEPS, SMALL_THINGS } from "@/lib/ritual/steps";
 import { stepAction, pulseAction, pickAction, lastDoneAction, finishAction } from "@/app/(app)/ritual/actions";
 import { DuePlansCheck } from "@/components/subscriptions/DuePlansCheck";
 import { Photo } from "@/components/ui/Photo";
-import { PocNotice } from "@/components/shell/PocNotice";
 import { formatCents } from "@/lib/money";
 import type { PhotoProps } from "@/lib/photos";
 
@@ -172,7 +171,6 @@ export function RitualFlow(p: Props) {
           </button>
         </div>
       )}
-      <PocNotice tone="dark" className="relative px-4 pb-2" />
     </div>,
     root,
   );
