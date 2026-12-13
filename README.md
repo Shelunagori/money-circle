@@ -65,7 +65,7 @@ There are no REST API routes. All writes are server actions, and each one checks
 
 - **No real data:** every person, balance and post is synthetic and seeded. There is no auth, and no bank or payment connection. The demo user is a cookie.
 - **Nothing about the user goes to an AI:** Ask sends the model only the question and the matching lesson excerpts. No name, id, balance or history is sent. Questions are not stored; the event log records only the outcome and the number of citations.
-- **Amount detection:** before a Circle post goes out, [lib/circle/amounts.ts](lib/circle/amounts.ts) flags figures ("$40", "5k", "200 bucks") and pay words ("salary", "net worth"), then warns and asks her to confirm. It nudges rather than blocks, because sharing an amount is still her choice.
+- **Amount detection:** before a Circle post goes out, [lib/circle/amounts.ts](lib/circle/amounts.ts) flags amounts like "$40", "£1,200", "€1.000,50", "¥3000", "₹500", "C$40", "CHF 200", "$1.2m", "5k", "-$50", "$20–30", "40$", "200 bucks", "40 quid", "two grand", "fifty dollars", and the words "salary", "paycheck", "income", "net worth", "my raise", "bonus", "rent", "debt", "loan", "owe", "mortgage", "credit card balance". It warns and asks her to confirm; it never blocks. The server re-runs it on every post and stores only the kinds it found. Race distances ("5k run") aren't flagged; "rent a bike" is (a warning costs one tap).
 - **Private circle:** posts are visible only to members, and the screen says so. Mute, report and leave are always one tap away.
 - **Secrets:**
   - Keys live only in `.env.local` and Vercel env vars, and `.env*` is gitignored except `.env.example`.
@@ -126,7 +126,7 @@ DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 
 
 | Suite | Count | Command |
 |---|---|---|
-| Unit (Vitest, offline, mock provider) | 293 | `npm test` |
+| Unit (Vitest, offline, mock provider) | 337 | `npm test` |
 | E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 30 | `npm run test:e2e` |
 
 `npm run counts` refreshes those counts; `/review` shows them live.
