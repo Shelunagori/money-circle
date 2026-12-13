@@ -31,8 +31,15 @@ export const mockChat: ChatProvider = {
 const formatSources = (sources: Source[]) =>
   sources.map((s) => `<source id="S${s.n}" lesson="${s.lessonTitle}" step="${s.step}">\n${s.text}\n</source>`).join("\n");
 
-const userPrompt = (question: string, sources: Source[]) =>
-  `${formatSources(sources)}\n\nQuestion: ${question}`;
+/**
+ * The question is untrusted text: it goes inside <question> tags, with anything that could close or
+ * fake a tag, or pose as a citation marker, neutralised. Sources are the only thing in <source> tags.
+ */
+export const escapeQuestion = (q: string) =>
+  q.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\[\s*(s\s*\d)/gi, "(\u200b$1");
+export const buildUserPrompt = (question: string, sources: Source[]) =>
+  `${formatSources(sources)}\n\n<question>\n${escapeQuestion(question)}\n</question>`;
+const userPrompt = buildUserPrompt;
 
 let anthropic: Anthropic | undefined;
 const anthropicChat: ChatProvider = {

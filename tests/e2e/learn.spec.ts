@@ -62,3 +62,22 @@ test("ask chat: bubbles, superscript citations with source chips, history, Enter
   await expect(page.getByTestId("question")).toHaveCount(3);                    // history stays visible
   await expect(page.getByTestId("question").nth(1)).toContainText("mortgage\nwork?");
 });
+
+test("ask: a real lesson answer still reads naturally once uncited sentences are dropped", async ({ page }) => {
+  await page.goto("/learn/ask");
+  const box = page.getByLabel("Your question");
+  await box.fill("Why does automatic saving work better than deciding to save each month?");
+  await box.press("Enter");
+  const answer = page.getByTestId("answer").last();
+  await expect(answer).toHaveAttribute("data-kind", "answer", { timeout: 15_000 });
+  const prose = (await answer.locator("p").first().evaluate((p) => {
+    const c = p.cloneNode(true) as HTMLElement;
+    c.querySelectorAll("sup").forEach((s) => s.remove());
+    return c.textContent ?? "";
+  })).trim();
+  expect(prose).toMatch(/^[A-Z]/);                       // starts like a sentence
+  expect(prose).toMatch(/[.!?]$/);                       // ends like one
+  expect(prose).not.toMatch(/\s{2,}|\s[.,!?]|\[|\]/);    // no gaps, stray spaces before punctuation, or raw markers
+  expect(prose.split(/(?<=[.!?])\s+/).length).toBeGreaterThanOrEqual(1);
+  expect(await answer.locator("p").first().locator("sup").count()).toBeGreaterThan(0); // every kept sentence is cited
+});

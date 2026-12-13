@@ -126,8 +126,8 @@ DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 
 
 | Suite | Count | Command |
 |---|---|---|
-| Unit (Vitest, offline, mock provider) | 282 | `npm test` |
-| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 29 | `npm run test:e2e` |
+| Unit (Vitest, offline, mock provider) | 293 | `npm test` |
+| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 30 | `npm run test:e2e` |
 
 `npm run counts` refreshes those counts; `/review` shows them live.
 
