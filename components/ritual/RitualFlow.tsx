@@ -55,7 +55,7 @@ export function RitualFlow(p: Props) {
   return createPortal(
     // Covers the whole phone frame (header and tab bar included): a focused flow with its own way out.
     <div className="pointer-events-auto absolute inset-0 z-30 flex flex-col overflow-hidden bg-forest-900 text-cream-50" data-testid="ritual-screen">
-      <Photo photo={p.bg} decorative className="absolute inset-0" />
+      <Photo photo={p.bg} decorative priority sizes="(min-width: 640px) 400px, 100vw" className="absolute inset-0" />
       <div className="absolute inset-0 bg-gradient-to-b from-ink-900/55 via-ink-900/45 to-ink-900/80" aria-hidden />
 
       <div className="relative flex items-center gap-3 px-5 pb-2 pt-4">

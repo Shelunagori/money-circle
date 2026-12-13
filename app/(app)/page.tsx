@@ -53,7 +53,7 @@ export default async function Home() {
       {/* 1. This week: the one thing to do */}
       <section aria-label="This week" data-testid="this-week" className="overflow-hidden rounded-[var(--radius-card)] bg-forest-800 text-cream-100">
         <div className="flex">
-          <Photo photo={hero} decorative className="w-[38%] shrink-0" />
+          <Photo photo={hero} decorative priority sizes="(min-width: 640px) 160px, 38vw" className="w-[38%] shrink-0" />
           <div className="flex-1 p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-sage-400">This week</p>
             <p className="mt-1 font-serif text-[22px] italic leading-tight">Money Ritual</p>
@@ -107,7 +107,7 @@ export default async function Home() {
             return (
               <li key={g.id} className="w-[46%] shrink-0">
                 <Link href="/goals" className="pressable block overflow-hidden rounded-2xl bg-sand-200">
-                  <Photo photo={photo(goalPhoto(g.name))} decorative className="h-20" />
+                  <Photo photo={photo(goalPhoto(g.name))} decorative sizes="(min-width: 640px) 180px, 46vw" className="h-20" />
                   <div className="p-3">
                     <p className="truncate text-[14px] font-semibold">{g.name}</p>
                     <p className="font-serif text-[18px] tabular-nums">{formatCents(g.balanceCents, { cents: false })}</p>
