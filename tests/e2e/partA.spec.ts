@@ -72,3 +72,16 @@ test("home score card opens the breakdown; journey shows a current step", async 
   await page.goto("/journey");
   await expect(page.getByTestId("journey-step-1")).toHaveAttribute("data-done", "true");
 });
+
+test("no demo user sees an empty subscriptions page or $0.00 anywhere", async ({ page, context }) => {
+  for (const user of ["maya", "priya", "jo", "rosa", "dee"]) {
+    await context.addCookies([{ name: "demo_user", value: user, url: "http://localhost:3100" }]);
+    for (const path of ["/", "/subscriptions", "/goals", "/score", "/circle", "/journey", "/gratitude"]) {
+      await page.goto(path);
+      await expect(page.locator("main"), `${user} ${path}`).not.toContainText("$0.00");
+    }
+    await page.goto("/subscriptions");
+    expect(await page.locator("[data-testid^=sub-]").count(), user).toBeGreaterThanOrEqual(1);
+  }
+});
+

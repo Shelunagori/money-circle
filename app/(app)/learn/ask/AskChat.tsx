@@ -3,27 +3,27 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { askOne } from "../actions";
-import { toCitedSegments } from "@/lib/rag/render";
+import { toCitedSegments, formatRange } from "@/lib/rag/render";
 import type { AnswerResult } from "@/lib/rag/answer";
 
 const EXAMPLES = ["What is the ostrich effect?", "Why does automatic saving work?", "How is an emergency fund measured?", "How is a Roth IRA taxed?"];
 type Msg = { id: number; role: "user"; text: string } | { id: number; role: "bot"; res: AnswerResult };
 
 function Answer({ res, disclaimer }: { res: AnswerResult; disclaimer: string }) {
-  const { segments, sources } = toCitedSegments(res.text, res.citations);
+  const { segments, groups } = toCitedSegments(res.text, res.citations);
   return (
     <div className="max-w-[85%] space-y-2 rounded-[20px] rounded-bl-md bg-sand-200 px-4 py-3" data-testid="answer" data-kind={res.kind}>
       <p className="text-[15px] leading-relaxed">
         {segments.map((s, i) => s.type === "text" ? <span key={i}>{s.text}</span>
-          : <sup key={i} className="ml-0.5 text-[10px] font-semibold text-forest-700" aria-label={`source ${s.n}`}>{s.n}</sup>)}
+          : <sup key={i} className="ml-0.5 text-[10px] font-semibold text-forest-700" aria-label={`${s.ns.length > 1 ? "sources" : "source"} ${formatRange(s.ns)}`}>{formatRange(s.ns).replace(", ", ",")}</sup>)}
       </p>
-      {sources.length > 0 && (
+      {groups.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Sources">
-          {sources.map((c) => (
-            <li key={c.n}>
-              <Link href={`/learn/${c.slug}?step=${c.step}`} aria-label={`${c.lessonTitle} · Step ${c.step}: ${c.stepTitle}`}
+          {groups.map((g) => (
+            <li key={g.slug}>
+              <Link href={g.href} aria-label={`${g.lessonTitle} · ${g.steps}`}
                 className="pressable inline-flex items-center gap-1 rounded-full bg-cream-50 px-2.5 py-1 text-[12px] ring-1 ring-line">
-                <span className="font-semibold">{c.label}</span> {c.lessonTitle} · {c.step}
+                <span className="font-semibold">{formatRange(g.labels)}</span> {g.lessonTitle} · {g.steps}
               </Link>
             </li>
           ))}

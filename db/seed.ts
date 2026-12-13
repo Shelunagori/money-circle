@@ -200,16 +200,19 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
       Array.from({ length: WEEKS }, (_, w) => ({ userId: id, goalId: pot.id, type: "deposit" as const, amountCents: 2500, at: weekStart(w) })),
     );
 
+    // Enough subscriptions that, after her past cancellations, 3–4 are still active: no empty screen.
+    const cancels = (demoCancel.get(id) ?? []).slice(0, SUBS.length);
+    const doneCount = cancels.filter((c) => c.done).length + (id === "maya" ? 1 : 0); // Maya's open, due plan may get "done" in the demo
+    const subCount = Math.min(SUBS.length, Math.max(4 + (i % 3), doneCount + 3), doneCount + 4);
     const subs = await db.insert(s.subscriptions).values(
-      Array.from({ length: 4 + (i % 3) }, (_, k) => {
+      Array.from({ length: subCount }, (_, k) => {
         const [name, monthlyCents] = SUBS[(i * 2 + k) % SUBS.length];
         const daysAgo = k === 1 ? 70 + i * 5 : 2 + k;
         return { userId: id, name, monthlyCents, lastUsedAt: new Date(anchor.getTime() - daysAgo * DAY) };
       }),
     ).returning();
 
-    const cancels = demoCancel.get(id) ?? [];
-    // One plan per subscription, ever: a user with more past plans than subscriptions just gets fewer.
+    // One plan per subscription, ever.
     for (const [k, c] of cancels.slice(0, subs.length).entries()) {
       const sub = subs[k];
       await db.insert(s.cancelPlans).values({

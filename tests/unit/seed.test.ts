@@ -138,3 +138,20 @@ describe("seed cancel plans", () => {
   });
 });
 
+describe("seed: no empty demo screens", () => {
+  it("every demo user has 3–4 active subscriptions (Rosa had 0)", async () => {
+    for (const id of DEMO_USER_IDS) {
+      const active = await db.select().from(s.subscriptions).where(sql`${s.subscriptions.userId} = ${id} and ${s.subscriptions.status} = 'active'`);
+      expect(active.length, id).toBeGreaterThanOrEqual(3);
+      expect(active.length, id).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("every demo user has a goal with money in it", async () => {
+    for (const id of DEMO_USER_IDS) {
+      const goals = await db.select().from(s.goals).where(eq(s.goals.userId, id));
+      expect(goals.some((g) => g.balanceCents > 0), id).toBe(true);
+    }
+  });
+});
+
