@@ -48,3 +48,28 @@ export async function completeWithdrawal(db: Db, userId: string, goalId: number,
   await logEvent(db, { userId, name: "withdrawal_paused", props: { goalId, outcome, requestedCents, finalCents }, at: now });
   return { ok: true, outcome, balanceCents: g.balanceCents - finalCents };
 }
+
+// ---------- create + automatic saving ----------
+
+export const AUTO_AMOUNTS = [2500, 5000, 10000, 25000] as const;
+export const CADENCES = ["weekly", "biweekly", "monthly"] as const;
+
+export async function createGoal(db: Db, userId: string, input: { name: string; targetCents: number }) {
+  const name = input.name.trim().slice(0, 40);
+  if (!name) return { ok: false as const, reason: "name" as const };
+  if (!Number.isInteger(input.targetCents) || input.targetCents <= 0 || input.targetCents > 10_000_000) return { ok: false as const, reason: "target" as const };
+  const [g] = await db.insert(s.goals).values({ userId, name, targetCents: input.targetCents, balanceCents: 0 }).returning({ id: s.goals.id });
+  await logEvent(db, { userId, name: "goal_created", props: { goalId: g.id, targetCents: input.targetCents } });
+  return { ok: true as const, id: g.id };
+}
+
+/** Mock recurring transfer ("Invest $25 weekly"). No money moves; one transfer per goal. */
+export async function setAutoTransfer(db: Db, userId: string, goalId: number, t: { amountCents: number; cadence: (typeof CADENCES)[number] }) {
+  if (!(AUTO_AMOUNTS as readonly number[]).includes(t.amountCents)) throw new Error("Pick one of the preset amounts");
+  if (!(CADENCES as readonly string[]).includes(t.cadence)) throw new Error("Unknown cadence");
+  const [g] = await db.select().from(s.goals).where(and(eq(s.goals.id, goalId), eq(s.goals.userId, userId)));
+  if (!g) throw new Error("Goal not found");
+  await db.delete(s.autoTransfers).where(eq(s.autoTransfers.goalId, goalId));
+  await db.insert(s.autoTransfers).values({ userId, goalId, amountCents: t.amountCents, cadence: t.cadence, active: true });
+  await logEvent(db, { userId, name: "auto_transfer_set", props: { goalId, ...t } });
+}
