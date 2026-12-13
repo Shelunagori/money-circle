@@ -23,12 +23,15 @@ let cached: Promise<Db> | undefined;
 
 /**
  * App database. DATABASE_URL set → Postgres (Supabase). Otherwise a file-backed PGlite in ./.pglite.
- * Both are exposed through the same Drizzle query API.
+ * Both are exposed through the same Drizzle query API. FORCE_PGLITE=1 (set by e2e) ignores DATABASE_URL,
+ * so tests can never reach a hosted database even when .env.local points at one.
  */
+export const databaseUrl = () => (process.env.FORCE_PGLITE ? "" : process.env.DATABASE_URL ?? "");
 export function getDb(): Promise<Db> {
   cached ??= (async () => {
-    if (process.env.DATABASE_URL) {
-      return drizzlePg(postgres(process.env.DATABASE_URL, { prepare: false }), { schema }) as unknown as Db;
+    const url = databaseUrl();
+    if (url) {
+      return drizzlePg(postgres(url, { prepare: false }), { schema }) as unknown as Db;
     }
     const client = new PGlite(path.join(process.cwd(), process.env.PGLITE_DIR || ".pglite"), { extensions: { vector } });
     const db = drizzlePglite(client, { schema });

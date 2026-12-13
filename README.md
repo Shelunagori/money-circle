@@ -61,13 +61,24 @@ To use a real model, copy `.env.example` to `.env.local` and set **one** of thes
 - `ANTHROPIC_API_KEY` with `LLM_PROVIDER=anthropic`
 - `OPENAI_API_KEY` with `LLM_PROVIDER=openai`
 
-Then run `npm run db:seed` again so the lesson index is rebuilt with the matching embedder. Set `DATABASE_URL` to use a hosted Postgres (e.g. Supabase) instead of PGlite.
+Then run `npm run db:seed` again so the lesson index is rebuilt with the matching embedder.
+
+### Hosted Postgres (Supabase)
+
+Setting `DATABASE_URL` switches the app from PGlite to that database. Use the transaction pooler string (port 6543) for the running app, and the direct connection (port 5432) for one-off scripts:
+
+```bash
+DATABASE_URL="<direct string>" npm run db:migrate                    # applies db/migrations (enables pgvector)
+DATABASE_URL="<direct string>" SEED_CONFIRM=yes npm run db:seed      # wipes and reseeds; refuses without SEED_CONFIRM
+```
+
+The seed builds 8 weeks of history back from today, so re-seed now and then to keep the demo current. It also indexes the lessons with whichever embedder is configured, which must match production (Cloudflare when `CF_*` is set). Tests set `FORCE_PGLITE=1` and never touch `DATABASE_URL`.
 
 Tests:
 
 ```bash
 npm test               # Vitest unit tests (offline, mock provider)
-npm run test:e2e       # Playwright, against an isolated seeded database
+npm run test:e2e       # Playwright: desktop + one 390px mobile run, isolated seeded database
 npm run counts         # refresh the test counts shown on /review
 ```
 

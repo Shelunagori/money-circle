@@ -96,6 +96,11 @@ describe("seed: anchor + circle demo", () => {
     const posts = await db.select().from(s.circlePosts).where(sql`${s.circlePosts.userId} = 'dee' and ${s.circlePosts.at} >= ${lastWeekStart.toISOString()}`);
     expect(rit.length + posts.length).toBe(0);
   });
+  it("Rosa has this week's ritual still open (the e2e ritual runs as Rosa, leaving Dee to nudge)", async () => {
+    const lastWeekStart = new Date(SEED_ANCHOR.getTime() - 7 * 86_400_000);
+    const rit = await db.select().from(s.rituals).where(sql`${s.rituals.userId} = 'rosa' and ${s.rituals.completedAt} >= ${lastWeekStart.toISOString()}`);
+    expect(rit).toHaveLength(0);
+  });
 });
 
 describe("seed: phase 5 demo state", () => {

@@ -1,9 +1,11 @@
 import { execSync } from "node:child_process";
-import { readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /**
- * Counts test cases with the runners' own listings (no tests are run), so `it.each` rows count
- * the way the runners report them. Writes content/test-counts.json, which /review renders.
+ * Counts test cases the way the runners report them: Vitest's JSON report (a full offline run with the
+ * Cloudflare keys blanked, so live-provider tests count as skipped, not called) and Playwright's --list. Writes content/test-counts.json, which /review renders.
  */
 export function testFiles() {
   return {
@@ -13,7 +15,13 @@ export function testFiles() {
 }
 
 export function countTests() {
-  const unit = (JSON.parse(execSync("npx vitest list --json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as unknown[]).length;
+  const dir = mkdtempSync(join(tmpdir(), "counts-"));
+  const out = join(dir, "vitest.json");
+  execSync(`npx vitest run --reporter=json --outputFile=${JSON.stringify(out)}`, {
+    stdio: "ignore", env: { ...process.env, CF_ACCOUNT_ID: "", CF_API_TOKEN: "" },
+  });
+  const unit = (JSON.parse(readFileSync(out, "utf8")) as { numTotalTests: number }).numTotalTests;
+  rmSync(dir, { recursive: true, force: true });
   const e2eOut = execSync("npx playwright test --list", { encoding: "utf8" });
   const e2e = Number(e2eOut.match(/Total: (\d+) tests?/)![1]);
   return { unit, e2e, ...testFiles() };

@@ -142,7 +142,8 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
       let completed = false;
       if (started) {
         e("ritual_started", { week: w });
-        completed = isDemo ? u.id !== "dee" || (w !== 3 && w !== WEEKS - 1) : r() < p / (p + 0.1);
+        // Dee skips week 3 and this week (the nudge target); Rosa skips this week (the e2e ritual runner).
+        completed = isDemo ? !((u.id === "dee" && w === 3) || ((u.id === "dee" || u.id === "rosa") && w === WEEKS - 1)) : r() < p / (p + 0.1);
         if (completed) {
           e("ritual_completed", { week: w, steps: 5 });
           const base = 2.4 + arm.pulseLift * w + trait * 3 + (r() - 0.5) * 1.6;

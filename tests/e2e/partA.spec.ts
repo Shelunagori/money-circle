@@ -4,7 +4,7 @@ test.describe.configure({ mode: "serial" });
 const as = (ctx: BrowserContext, user: string) => ctx.addCookies([{ name: "demo_user", value: user, url: "http://localhost:3100" }]);
 
 test("full Money Ritual: five steps, pulse, one small thing, gratitude lands in the journal", async ({ page, context }) => {
-  await as(context, "dee"); // Dee hasn't done this week's ritual in the seed
+  await as(context, "rosa"); // Rosa's ritual is open this week in the seed; Dee is kept untouched for the nudge test
   await page.goto("/ritual");
   await expect(page.getByTestId("ritual-step-look")).toBeVisible();
   await expect(page.getByTestId("step-why")).toContainText("Looking without fixing"); // always visible
