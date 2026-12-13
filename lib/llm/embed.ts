@@ -54,8 +54,43 @@ const voyageEmbedder: Embedder = {
   },
 };
 
+// ---------- Cloudflare Workers AI ----------
+export const CF_EMBED_MODEL = "@cf/baai/bge-m3";
+
+export function cfConfig() {
+  const account = process.env.CF_ACCOUNT_ID, token = process.env.CF_API_TOKEN;
+  if (!account || !token) throw new Error("Cloudflare provider needs CF_ACCOUNT_ID and CF_API_TOKEN");
+  return { base: `https://api.cloudflare.com/client/v4/accounts/${account}/ai`, headers: { "content-type": "application/json", authorization: `Bearer ${token}` } };
+}
+
+export const cloudflareEmbedder: Embedder = {
+  name: "cloudflare",
+  async embed(texts) {
+    const { base, headers } = cfConfig();
+    const out: number[][] = [];
+    for (let i = 0; i < texts.length; i += 50) {
+      const res = await fetch(`${base}/run/${CF_EMBED_MODEL}`, { method: "POST", headers, body: JSON.stringify({ text: texts.slice(i, i + 50) }) });
+      if (!res.ok) throw new Error(`Cloudflare embedding request failed: ${res.status}`);
+      const j = await res.json();
+      const data: number[][] = j?.result?.data ?? [];
+      if (data.some((v) => v.length !== EMBED_DIM)) throw new Error(`Expected ${EMBED_DIM}-d vectors from ${CF_EMBED_MODEL}`);
+      out.push(...data);
+    }
+    return out;
+  },
+};
+
+/** Explicit env wins; otherwise cloudflare when its credentials exist; otherwise the keyless fallback. */
+export function resolveProvider(key: "LLM_PROVIDER" | "EMBED_PROVIDER"): string {
+  const explicit = process.env[key];
+  if (explicit) return explicit;
+  if (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) return "cloudflare";
+  return key === "LLM_PROVIDER" ? "mock" : "local";
+}
+
 export function getEmbedder(): Embedder {
-  switch (process.env.EMBED_PROVIDER) {
+  switch (resolveProvider("EMBED_PROVIDER")) {
+    case "cloudflare": return cloudflareEmbedder;
     case "openai": return openaiEmbedder;
     case "voyage": return voyageEmbedder;
     default: return localEmbedder;

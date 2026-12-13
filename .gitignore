@@ -9,3 +9,4 @@ test-results
 playwright-report
 docs/
 AGENTS.md
+.pglite-e2e

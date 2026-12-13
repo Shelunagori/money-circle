@@ -1,0 +1,1 @@
+ALTER TABLE "lesson_chunks" ADD COLUMN "embedder" text DEFAULT 'local' NOT NULL;

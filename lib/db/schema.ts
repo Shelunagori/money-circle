@@ -121,6 +121,7 @@ export const lessonChunks = pgTable("lesson_chunks", {
   id: serial("id").primaryKey(),
   lessonStepId: integer("lesson_step_id").notNull().references(() => lessonSteps.id),
   text: text("text").notNull(),
+  embedder: text("embedder").notNull().default("local"),
   embedding: vector("embedding", { dimensions: EMBED_DIM }),
 });
 

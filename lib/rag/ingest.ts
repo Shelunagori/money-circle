@@ -23,7 +23,7 @@ export async function ingestLessons(db: Db, content: Lesson[], embedder: Embedde
   const chunks = chunkLessons(content);
   const vectors = await embedder.embed(chunks.map((c) => c.text));
   await db.insert(lessonChunks).values(
-    chunks.map((c, i) => ({ lessonStepId: stepIds.get(`${c.slug}#${c.step}`)!, text: c.text, embedding: vectors[i] })),
+    chunks.map((c, i) => ({ lessonStepId: stepIds.get(`${c.slug}#${c.step}`)!, text: c.text, embedder: embedder.name, embedding: vectors[i] })),
   );
   return { lessons: content.length, chunks: chunks.length };
 }

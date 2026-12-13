@@ -6,6 +6,7 @@ import { localEmbedder } from "@/lib/llm/embed";
 import { mockChat, type ChatProvider } from "@/lib/llm/chat";
 import { LESSONS } from "@/content/lessons";
 import type { Db } from "@/lib/db/client";
+import { IN_SCOPE, OUT_OF_SCOPE } from "../fixtures/rag-boundary";
 
 let db: Db;
 beforeAll(async () => {
@@ -63,10 +64,17 @@ describe("answerQuestion", () => {
 });
 
 describe("retrieval gate (local embedder)", () => {
-  it.each(["How does a mortgage work?", "What is a credit score?", "Who won the world cup?"])("gates out: %s", async (q) => {
+  it.each(OUT_OF_SCOPE)("gates out: %s", async (q) => {
     expect((await answerQuestion(db, deps(), q)).kind).toBe("not_covered");
   });
-  it.each(["Why do defaults matter?", "Where should emergency money live?", "What are money scripts?"])("answers: %s", async (q) => {
+  it.each(IN_SCOPE)("answers: %s", async (q) => {
     expect((await answerQuestion(db, deps(), q)).kind).toBe("answer");
+  });
+});
+
+describe("embedder mismatch guard", () => {
+  it("refuses to compare vectors from a different embedder than the stored chunks", async () => {
+    const other = { name: "cloudflare", embed: localEmbedder.embed };
+    await expect(answerQuestion(db, { embedder: other, chat: mockChat }, "What is an emergency fund?")).rejects.toThrow(/reseed/i);
   });
 });

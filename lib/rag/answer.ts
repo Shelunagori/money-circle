@@ -5,8 +5,19 @@ import { isPersonalAdviceRequest } from "@/lib/safety/advice";
 import { parseCitations, type Citation, type Source } from "./citations";
 import { retrieve } from "./retrieve";
 
-/** Below this similarity, the lessons are treated as not covering the question (no LLM call). */
-export const MIN_SCORE = Number(process.env.RAG_MIN_SCORE ?? 0.22);
+/**
+ * Below this similarity the lessons are treated as not covering the question (no LLM call).
+ * Each embedder has its own score scale, so each gets its own measured cutoff. RAG_MIN_SCORE overrides.
+ */
+export const MIN_SCORES: Record<string, number> = {
+  // Measured 2026-12-13 with scripts/calibrate-rag.ts (midpoint of lowest in-scope / highest out-of-scope).
+  local: 0.23,      // in ≥ 0.244, out ≤ 0.226
+  cloudflare: 0.53, // bge-m3: in ≥ 0.540, out ≤ 0.527. Thin margin; the LLM's NOT_IN_LESSONS check backs it up.
+};
+export function minScoreFor(embedder: string) {
+  const o = Number(process.env.RAG_MIN_SCORE);
+  return process.env.RAG_MIN_SCORE && Number.isFinite(o) ? o : (MIN_SCORES[embedder] ?? MIN_SCORES.local);
+}
 export const MAX_QUESTION = 500;
 
 export const NOT_COVERED_TEXT = "That isn't covered in our lessons yet, so I'd rather not guess. Try asking about saving habits, emergency funds, Roth IRAs or how money feels.";
@@ -20,7 +31,7 @@ Use only the lesson excerpts in <source> tags. Cite every sentence with the id o
 You explain concepts. You never tell the reader what they personally should do with their money, never recommend specific products, and never give numbers that are not in the sources. Write two to four short sentences in plain, warm language, with no headings or lists.`;
 
 export type AnswerResult = {
-  kind: "answer" | "not_covered" | "advice" | "invalid";
+  kind: "answer" | "not_covered" | "advice" | "invalid" | "limited";
   text: string;
   citations: Citation[];
   related: { slug: string; lessonTitle: string }[];
@@ -32,6 +43,7 @@ export async function answerQuestion(db: Db, deps: { embedder: Embedder; chat: C
   const empty = { citations: [], related: [] };
   if (!question || question.length > MAX_QUESTION) return { kind: "invalid", text: "Please ask a question of up to 500 characters.", ...empty };
 
+  const MIN_SCORE = minScoreFor(deps.embedder.name);
   const hits = await retrieve(db, deps.embedder, question, 4);
   const topScore = hits[0]?.score ?? 0;
   const related = [...new Map(hits.filter((h) => h.score >= MIN_SCORE).map((h) => [h.slug, { slug: h.slug, lessonTitle: h.lessonTitle }])).values()];

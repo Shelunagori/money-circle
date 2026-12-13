@@ -30,7 +30,7 @@ export function getDb(): Promise<Db> {
     if (process.env.DATABASE_URL) {
       return drizzlePg(postgres(process.env.DATABASE_URL, { prepare: false }), { schema }) as unknown as Db;
     }
-    const client = new PGlite(path.join(process.cwd(), ".pglite"), { extensions: { vector } });
+    const client = new PGlite(path.join(process.cwd(), process.env.PGLITE_DIR || ".pglite"), { extensions: { vector } });
     const db = drizzlePglite(client, { schema });
     await migratePglite(db, { migrationsFolder: MIGRATIONS });
     return db;

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Source } from "@/lib/rag/citations";
+import { cfConfig, resolveProvider } from "./embed";
 
 export interface ChatRequest { system: string; question: string; sources: Source[] }
 export interface ChatProvider { name: string; complete(req: ChatRequest): Promise<string> }
@@ -71,8 +72,31 @@ const openaiChat: ChatProvider = {
   },
 };
 
+/** Workers AI via its OpenAI-compatible endpoint. Override the model with CF_LLM_MODEL. */
+export const CF_CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+export const cloudflareChat: ChatProvider = {
+  name: "cloudflare",
+  async complete({ system, question, sources }) {
+    const { base, headers } = cfConfig();
+    const res = await fetch(`${base}/v1/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: process.env.CF_LLM_MODEL || CF_CHAT_MODEL,
+        max_tokens: 400,
+        messages: [{ role: "system", content: system }, { role: "user", content: userPrompt(question, sources) }],
+      }),
+    });
+    if (!res.ok) throw new Error(`Cloudflare chat request failed: ${res.status}`);
+    const j = await res.json();
+    return String(j?.choices?.[0]?.message?.content ?? j?.result?.response ?? "").trim();
+  },
+};
+
 export function getChat(): ChatProvider {
-  switch (process.env.LLM_PROVIDER) {
+  switch (resolveProvider("LLM_PROVIDER")) {
+    case "cloudflare": return cloudflareChat;
     case "anthropic": return anthropicChat;
     case "openai": return openaiChat;
     default: return mockChat;

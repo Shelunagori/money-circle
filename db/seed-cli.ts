@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+// Load .env.local like Next does (never overrides variables already set, e.g. by Playwright).
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { seed } from "./seed";
@@ -9,5 +12,6 @@ await db.execute(sql`DO $$ DECLARE t text; BEGIN
   FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
     EXECUTE 'TRUNCATE TABLE ' || quote_ident(t) || ' RESTART IDENTITY CASCADE';
   END LOOP; END $$;`);
-console.log("seeded", await seed(db, { embedder: getEmbedder() }));
+const embedder = getEmbedder();
+console.log("seeded", { embedder: embedder.name, ...(await seed(db, { embedder })) });
 process.exit(0);
