@@ -1,16 +1,12 @@
-import { Eyebrow, Heading } from "@/components/ui";
+import { LargeTitle } from "@/components/ui/LargeTitle";
 import { DISCLAIMER } from "@/lib/rag/answer";
-import { AskForm } from "./AskForm";
+import { AskChat } from "./AskChat";
 
 export default function AskPage() {
   return (
-    <div className="space-y-4">
-      <div>
-        <Eyebrow>Ask the library</Eyebrow>
-        <Heading>Curious about something?</Heading>
-        <p className="mt-1 text-[14px] text-forest-700">I'll answer from our lessons and show you where it came from. If it's not in there, I'll say so.</p>
-      </div>
-      <AskForm disclaimer={DISCLAIMER} />
+    <div className="flex flex-1 flex-col gap-4">
+      <LargeTitle eyebrow="Ask the library" title="Curious about something?" />
+      <AskChat disclaimer={DISCLAIMER} />
     </div>
   );
 }

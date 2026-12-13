@@ -66,3 +66,6 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .rail { scrollbar-width: none; scroll-snap-type: x mandatory; }
 .rail::-webkit-scrollbar { display: none; }
 .rail > * { scroll-snap-align: start; }
+
+@keyframes typing { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.typing-dot { animation: typing 1.1s ease-in-out infinite; }

@@ -17,9 +17,13 @@ export function testFiles() {
 export function countTests() {
   const dir = mkdtempSync(join(tmpdir(), "counts-"));
   const out = join(dir, "vitest.json");
-  execSync(`npx vitest run --reporter=json --outputFile=${JSON.stringify(out)}`, {
-    stdio: "ignore", env: { ...process.env, CF_ACCOUNT_ID: "", CF_API_TOKEN: "" },
-  });
+  try {
+    execSync(`npx vitest run --reporter=json --outputFile=${JSON.stringify(out)}`, {
+      stdio: "ignore", env: { ...process.env, CF_ACCOUNT_ID: "", CF_API_TOKEN: "" },
+    });
+  } catch {
+    // A failing test (e.g. the stale-count check itself) still writes the report; only totals are needed here.
+  }
   const unit = (JSON.parse(readFileSync(out, "utf8")) as { numTotalTests: number }).numTotalTests;
   rmSync(dir, { recursive: true, force: true });
   const e2eOut = execSync("npx playwright test --list", { encoding: "utf8" });

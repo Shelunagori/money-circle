@@ -26,21 +26,33 @@ test("deep link to a cited step", async ({ page }) => {
   await expect(page.getByTestId("step-title")).toHaveText("Tax now, not later");
 });
 
-test("ask: cited answer, out-of-scope, advice redirect, disclaimer", async ({ page }) => {
+test("ask chat: bubbles, superscript citations with source chips, history, Enter/Shift+Enter, independent questions", async ({ page }) => {
   await page.goto("/learn/ask");
-  await expect(page.getByText("Educational, not advice.")).toBeVisible();
+  await expect(page.getByText("Each question is answered on its own.")).toBeVisible();
+  const chips = page.getByRole("button", { name: "What is the ostrich effect?" });
+  await chips.click();
+  await expect(page.getByRole("region", { name: "Suggestions" }).or(page.getByLabel("Suggestions"))).toHaveCount(0); // chips hide after the first question
+  const answers = page.getByTestId("answer");
+  await expect(answers.last()).toHaveAttribute("data-kind", "answer");
+  await expect(answers.last()).not.toContainText(/\[S\d/);                    // no raw [S1]
+  await expect(answers.last().locator("sup").first()).toHaveText("1");
+  await expect(answers.last().getByRole("link", { name: /Your Brain on Money · Step 2/ })).toBeVisible();
+  await expect(answers.last()).toContainText("Educational, not advice.");
 
-  await page.getByRole("button", { name: "What is the ostrich effect?" }).click();
-  const answer = page.getByTestId("answer");
-  await expect(answer).toHaveAttribute("data-kind", "answer");
-  await expect(answer.getByRole("link", { name: /Your Brain on Money · Step 2/ })).toBeVisible();
+  const box = page.getByLabel("Your question");
+  await box.fill("How does a mortgage");
+  await box.press("Shift+Enter");                                               // new line, not sent
+  await expect(page.getByTestId("question")).toHaveCount(1);
+  await box.pressSequentially("work?");
+  await box.press("Enter");                                                     // sends
+  await expect(answers).toHaveCount(2);
+  await expect(answers.last()).toHaveAttribute("data-kind", "not_covered");
 
-  await page.getByLabel("Your question").fill("How does a mortgage work?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(answer).toHaveAttribute("data-kind", "not_covered");
-
-  await page.getByLabel("Your question").fill("Should I open a Roth IRA?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(answer).toHaveAttribute("data-kind", "advice");
-  await expect(answer.getByRole("link", { name: "What a Roth IRA Is" })).toBeVisible();
+  await box.fill("Should I open a Roth IRA?");
+  await box.press("Enter");
+  await expect(answers).toHaveCount(3);
+  await expect(answers.last()).toHaveAttribute("data-kind", "advice");
+  await expect(answers.last().getByRole("link", { name: "What a Roth IRA Is" })).toBeVisible();
+  await expect(page.getByTestId("question")).toHaveCount(3);                    // history stays visible
+  await expect(page.getByTestId("question").nth(1)).toContainText("mortgage\nwork?");
 });

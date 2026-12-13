@@ -19,7 +19,11 @@ export async function trackLesson(name: LessonEvent, slug: string, step: number)
 
 export async function ask(_prev: AnswerResult | null, form: FormData): Promise<AnswerResult> {
   // Example chips submit their own value after the textarea; prefer the last non-empty one.
-  const question = form.getAll("question").map(String).filter((q) => q.trim()).at(-1) ?? "";
+  return askOne(form.getAll("question").map(String).filter((q) => q.trim()).at(-1) ?? "");
+}
+
+/** One question, answered on its own: no earlier turns are sent to the model. */
+export async function askOne(question: string): Promise<AnswerResult> {
   const db = await getDb();
   const me = await getCurrentUser();
   const jar = await cookies();

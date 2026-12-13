@@ -6,6 +6,7 @@ const noSideScroll = async (page: Page) =>
 test("390px: every tab fits the screen and the core flows work by touch", async ({ page, context }) => {
   await context.addCookies([{ name: "demo_user", value: "priya", url: "http://localhost:3100" }]);
   await page.goto("/");
+  await expect(page.getByRole("link", { name: "Concept by Shailendra" })).toHaveAttribute("href", "/review");
   await noSideScroll(page);
 
   const nav = page.getByRole("navigation");

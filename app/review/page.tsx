@@ -144,7 +144,8 @@ export default function ReviewPage() {
       </div>
 
       <footer className="border-t border-line pt-6 text-[13px] text-forest-700">
-        <p>Design reference: Mary &amp; Pip's research report (CC BY 4.0). All microcopy here is original.</p>
+        <p data-testid="concept-note">An unofficial concept built on synthetic data. Not affiliated with Mary &amp; Pip.</p>
+        <p className="mt-1">Design reference: Mary &amp; Pip's research report (CC BY 4.0). All microcopy here is original.</p>
       </footer>
     </main>
   );
