@@ -5,6 +5,7 @@ import { MoreHorizontal } from "lucide-react";
 import { reactAction, muteAction, reportAction } from "@/app/(app)/circle/actions";
 import type { FeedPost } from "@/lib/circle/service";
 import { Avatar } from "./Avatar";
+import { Sheet } from "@/components/ui/Sheet";
 
 const KIND_LABEL = { one_small_thing: "One small thing", win: "A small win", reflection: "Reflection" } as const;
 const EMOJI = ["👏", "💛", "🌱"] as const;
@@ -12,6 +13,7 @@ const EMOJI_LABEL: Record<string, string> = { "👏": "Cheer", "💛": "Love", "
 
 export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
   const [menu, setMenu] = useState(false);
+  const [reported, setReported] = useState(false);
   const [pending, start] = useTransition();
   const count = (e: string) => post.reactions.find((r) => r.emoji === e);
 
@@ -20,24 +22,36 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
       <header className="flex items-start gap-3">
         <Avatar name={post.author.name} color={post.author.avatarColor} />
         <div className="min-w-0 flex-1">
-          <p className="text-[14px]"><span className="font-semibold">{post.author.name}</span> <span className="text-forest-700/70">· {ago}</span></p>
+          <p className="text-[14px]"><span className="font-semibold">{post.author.name}</span> <span className="text-forest-700">· {ago}</span></p>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-forest-700">
             {KIND_LABEL[post.kind]}
             {post.lessonTitle && post.lessonSlug && <> · <Link href={`/learn/${post.lessonSlug}`} className="underline normal-case tracking-normal">{post.lessonTitle}</Link></>}
           </p>
         </div>
         {!post.mine && (
-          <div className="relative">
-            <button aria-label={`More options for ${post.author.name}'s post`} aria-expanded={menu} onClick={() => setMenu(!menu)} className="rounded-full p-1 hover:bg-sand-200">
+          <>
+            <button aria-label={`More options for ${post.author.name}'s post`} aria-expanded={menu} onClick={() => { setReported(false); setMenu(true); }} className="pressable rounded-full p-1.5 hover:bg-sand-200">
               <MoreHorizontal size={18} strokeWidth={1.5} />
             </button>
-            {menu && (
-              <div role="menu" className="absolute right-0 z-10 mt-1 w-48 overflow-hidden rounded-xl bg-cream-50 text-[14px] shadow-lg ring-1 ring-line">
-                <button role="menuitem" className="block w-full px-3 py-2 text-left hover:bg-sand-200" onClick={() => start(() => muteAction(post.author.id, true))}>Mute {post.author.name}</button>
-                <button role="menuitem" className="block w-full px-3 py-2 text-left hover:bg-sand-200" onClick={() => start(() => reportAction(post.id, "Reported from feed"))}>Report this post</button>
-              </div>
-            )}
-          </div>
+            <Sheet open={menu} onClose={() => setMenu(false)} title={reported ? "Thanks for telling us" : `${post.author.name}'s post`}>
+              {reported ? (
+                <div className="space-y-4" role="status">
+                  <p className="text-[15px] text-forest-700">It's hidden for you now. If someone else reports it too, it's hidden for the whole circle.</p>
+                  <button className="pressable w-full rounded-full bg-forest-800 py-3.5 font-serif text-[16px] font-semibold text-cream-100" onClick={() => setMenu(false)}>Done</button>
+                </div>
+              ) : (
+                <div role="menu" className="overflow-hidden rounded-2xl bg-sand-200 text-[16px]">
+                  <button role="menuitem" className="pressable block w-full px-4 py-4 text-left" onClick={() => start(async () => { await muteAction(post.author.id, true); setMenu(false); })}>
+                    Mute {post.author.name}<span className="block text-[13px] text-forest-700">You won't see their posts. They won't know.</span>
+                  </button>
+                  <button role="menuitem" className="pressable block w-full border-t border-line px-4 py-4 text-left" onClick={() => start(async () => { await reportAction(post.id, "Reported from feed"); setReported(true); })}>
+                    Report this post<span className="block text-[13px] text-forest-700">For anything unkind or unsafe.</span>
+                  </button>
+                </div>
+              )}
+              {!reported && <button className="mt-3 w-full py-3 text-[15px] underline" onClick={() => setMenu(false)}>Cancel</button>}
+            </Sheet>
+          </>
         )}
       </header>
       <p className="mt-2 text-[15px] leading-relaxed">{post.body}</p>
@@ -47,7 +61,7 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
           return (
             <button key={e} disabled={pending} aria-pressed={!!c?.mine} aria-label={`${EMOJI_LABEL[e]}${c ? `, ${c.count}` : ""}`}
               onClick={() => start(() => reactAction(post.id, e))}
-              className={`rounded-full px-2.5 py-1 text-[13px] ring-1 transition ${c?.mine ? "bg-butter-100 ring-butter-400" : "bg-cream-50 ring-line hover:bg-sand-200"}`}>
+              className={`pressable rounded-full px-3 py-1.5 text-[14px] ring-1 ${c?.mine ? "bg-butter-100 ring-butter-400" : "bg-cream-50 ring-line hover:bg-sand-200"}`}>
               {e}{c ? ` ${c.count}` : ""}
             </button>
           );

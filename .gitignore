@@ -10,3 +10,7 @@ playwright-report
 docs/
 AGENTS.md
 .pglite-e2e
+
+# Photo originals stay local; only the 1200px copies in public/photos/1200 are committed and deployed
+/public/photos/*.jpg
+.DS_Store

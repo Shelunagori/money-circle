@@ -11,20 +11,20 @@ test("full Money Ritual: five steps, pulse, one small thing, gratitude lands in 
   await expect(page.getByText(/low-stakes looks/)).toBeHidden();
   await page.getByText("Read more").click();
   await expect(page.getByText(/low-stakes looks/)).toBeVisible();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await expect(page.getByTestId("ritual-step-check-in")).toBeVisible();
   await expect(page.getByTestId("step-why")).toContainText("Closing the loop");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await expect(page.getByTestId("ritual-step-pulse")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
   await page.getByRole("radio", { name: /4/ }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await expect(page.getByTestId("ritual-step-small-thing")).toBeVisible();
   await page.getByRole("button", { name: /Read one short lesson/ }).click();
-  await page.getByRole("button", { name: "That's my one thing" }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await expect(page.getByTestId("ritual-step-gratitude")).toBeVisible();
   await page.getByRole("textbox").fill("Found $40 I'd forgotten in a jacket");

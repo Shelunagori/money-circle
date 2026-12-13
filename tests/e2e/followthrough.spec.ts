@@ -28,7 +28,7 @@ test("make a cancel plan with a date", async ({ page, context }) => {
   const id = await page.locator("[data-testid^=sub-]").filter({ has: page.getByRole("button", { name: "Plan to cancel" }) }).first().getAttribute("data-testid");
   const row = page.getByTestId(id!);
   await row.getByRole("button", { name: "Plan to cancel" }).click();
-  await row.getByRole("button", { name: "This week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "This week" }).click(); // bottom sheet
   await expect(page.getByTestId(id!)).toContainText("Planning to cancel by");
 });
 

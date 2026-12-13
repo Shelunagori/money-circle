@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { planCancelAction } from "@/app/(app)/subscriptions/actions";
 import { formatCents } from "@/lib/money";
+import { Sheet } from "@/components/ui/Sheet";
 
 type Item = { id: number; name: string; monthlyCents: number; lastUsedLabel: string; maybeUnused: boolean; plan: { dueBy: string } | null };
 const WHEN = [[3, "In 3 days"], [7, "This week"], [14, "In two weeks"]] as const;
@@ -22,18 +23,19 @@ export function SubscriptionRow({ item }: { item: Item }) {
       <div className="mt-2">
         {item.plan ? (
           <p className="text-[13px] text-forest-700">Planning to cancel by {fmtDate(item.plan.dueBy)}. We'll check in then.</p>
-        ) : picking ? (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`When will you cancel ${item.name}?`}>
-            <span className="text-[13px]">Cancel by…</span>
+        ) : (
+          <button className="pressable text-[13px] underline" onClick={() => setPicking(true)}>Plan to cancel</button>
+        )}
+        <Sheet open={picking} onClose={() => setPicking(false)} title={`Cancel ${item.name} by…`}>
+          <div className="space-y-3" role="group" aria-label={`When will you cancel ${item.name}?`}>
+            <p className="text-[14px] text-forest-700">Pick a date that feels doable. Your next ritual will ask how it went, and "not yet" is a fine answer.</p>
             {WHEN.map(([d, label]) => (
               <button key={d} disabled={pending} onClick={() => start(async () => { await planCancelAction(item.id, d); setPicking(false); })}
-                className="rounded-full bg-butter-100 px-3 py-1 text-[13px] hover:bg-butter-400">{label}</button>
+                className="pressable block w-full rounded-2xl bg-sand-200 px-4 py-3.5 text-left text-[16px]">{label}</button>
             ))}
-            <button className="text-[13px] underline" onClick={() => setPicking(false)}>Never mind</button>
+            <button className="w-full py-2 text-[14px] underline" onClick={() => setPicking(false)}>Never mind</button>
           </div>
-        ) : (
-          <button className="text-[13px] underline" onClick={() => setPicking(true)}>Plan to cancel</button>
-        )}
+        </Sheet>
       </div>
     </li>
   );

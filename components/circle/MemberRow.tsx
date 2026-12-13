@@ -9,17 +9,17 @@ export function MemberRow({ m, isMe }: { m: { id: string; name: string; avatarCo
   const [note, setNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <li className="flex items-center gap-3 py-2" data-testid={`member-${m.id}`}>
-      <Avatar name={m.name} color={m.avatarColor} size={28} />
+    <li className="flex items-center gap-3 py-2.5" data-testid={`member-${m.id}`}>
+      <Avatar name={m.name} color={m.avatarColor} size={36} />
       <span className="flex-1 text-[14px]">{m.name}{isMe && " (you)"}</span>
       {m.checkedIn ? (
         <span className="inline-flex items-center gap-1 text-[12px] text-forest-700"><Check size={14} aria-hidden /> Checked in</span>
       ) : isMe ? (
-        <span className="text-[12px] text-forest-700/70">Whenever you're ready</span>
+        <span className="text-[12px] text-forest-700">Whenever you're ready</span>
       ) : sent ? (
-        <span className="text-[12px] text-forest-700/70">Nudge sent 💛</span>
+        <span className="text-[12px] text-forest-700">Nudge sent 💛</span>
       ) : (
-        <button disabled={pending} className="rounded-full bg-butter-100 px-3 py-1 text-[12px] text-forest-900 hover:bg-butter-400"
+        <button disabled={pending} className="pressable rounded-full bg-butter-100 px-3 py-1.5 text-[12px] text-forest-900 hover:bg-butter-400"
           onClick={() => start(async () => {
             const r = await nudgeAction(m.id);
             if (r.ok) setSent(true);

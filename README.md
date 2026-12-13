@@ -90,4 +90,6 @@ _Link added at deploy (Phase 8)._
 
 ## Credits and licence
 
+Photos from Unsplash, used under the Unsplash License.
+
 Design reference: Mary & Pip's research report, used under **CC BY 4.0**. Colours and type are matched to the report; all microcopy, lessons and data in this project are original and synthetic. Mary & Pip did not make, review or endorse this project.

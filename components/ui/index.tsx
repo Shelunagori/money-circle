@@ -28,7 +28,7 @@ export function Button({ variant = "primary", className, ...rest }: BtnProps) {
   }[variant];
   return (
     <button
-      className={clsx("inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-serif text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 disabled:opacity-50", v, className)}
+      className={clsx("pressable inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-serif text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 disabled:opacity-50", v, className)}
       {...rest}
     />
   );

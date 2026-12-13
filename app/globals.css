@@ -44,3 +44,25 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .dg-grow { animation: dg-grow .9s ease-out both; }
 .dg-fill { animation: dg-fill 1.4s ease-out both; }
 .paused .dg-pulse, .paused .dg-flow { animation-play-state: paused; }
+
+/* ---------- Native feel (all motion is cut by the reduced-motion rule above) ---------- */
+.pressable { transition: transform 120ms ease, filter 120ms ease; -webkit-tap-highlight-color: transparent; }
+.pressable:active { transform: scale(0.97); filter: brightness(0.96); }
+
+@keyframes page-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: page-in 260ms cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes step-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.step-enter { animation: step-in 320ms cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet-panel { animation: sheet-up 300ms cubic-bezier(.2,.8,.2,1) both; }
+.sheet-backdrop { animation: fade-in 200ms ease both; }
+
+.progress-fill { transition: width 500ms cubic-bezier(.2,.8,.2,1); }
+
+/* Hide scrollbars on horizontal card rails, keep them scrollable */
+.rail { scrollbar-width: none; scroll-snap-type: x mandatory; }
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { scroll-snap-align: start; }

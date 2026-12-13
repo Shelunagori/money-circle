@@ -1,0 +1,2 @@
+# Photo originals are never deployed; the app serves public/photos/1200
+/public/photos/*.jpg

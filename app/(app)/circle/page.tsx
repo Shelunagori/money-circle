@@ -5,6 +5,7 @@ import * as circle from "@/lib/circle/service";
 import { getLesson } from "@/content/lessons";
 import { timeAgo } from "@/lib/time";
 import { Card, Eyebrow, Heading, ProgressBar } from "@/components/ui";
+import { LargeTitle } from "@/components/ui/LargeTitle";
 import { Composer } from "@/components/circle/Composer";
 import { PostCard } from "@/components/circle/PostCard";
 import { MemberRow } from "@/components/circle/MemberRow";
@@ -36,13 +37,20 @@ export default async function CirclePage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-5">
-      <div>
-        <Eyebrow>Your circle</Eyebrow>
-        <Heading>{overview.circleName}</Heading>
-        <div className="mt-3 flex gap-2">{members.map((m) => <Avatar key={m.id} name={m.name} color={m.avatarColor} size={40} />)}</div>
-      </div>
+      <LargeTitle eyebrow="Your circle" title={overview.circleName} sub={`${thisWeek.checkedIn.length} of ${members.length} checked in this week`} />
+      <ul className="rail -mx-5 flex gap-4 overflow-x-auto px-5" aria-label="Members">
+        {members.map((m) => (
+          <li key={m.id} className="flex w-14 shrink-0 flex-col items-center gap-1.5 text-center">
+            <span className={`rounded-full p-[3px] ${m.checkedIn ? "bg-butter-400" : "bg-line"}`}>
+              <span className="block rounded-full bg-cream-50 p-[2px]"><Avatar name={m.name} color={m.avatarColor} size={46} /></span>
+            </span>
+            <span className="text-[12px] leading-tight">{m.id === me.id ? "You" : m.name}</span>
+            <span className="sr-only">{m.checkedIn ? "checked in" : "not yet checked in"}</span>
+          </li>
+        ))}
+      </ul>
 
-      <Card tone="forest" className="space-y-2" >
+      <Card tone="forest" className="space-y-2.5">
         <div className="flex items-center gap-2" data-testid="streak">
           <Sprout size={20} strokeWidth={1.5} className="text-butter-400" aria-hidden />
           <p className="font-serif text-[18px]">{streak > 0 ? `${streak}-week circle streak` : "A fresh week together"}</p>

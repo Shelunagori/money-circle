@@ -4,6 +4,7 @@ import * as r from "@/lib/ritual/service";
 import { getReview, getDuePlans } from "@/lib/subscriptions/service";
 import { getGoals } from "@/lib/goals/service";
 import { RitualFlow } from "@/components/ritual/RitualFlow";
+import { photo } from "@/lib/photos";
 
 export default async function RitualPage() {
   const me = await getCurrentUser();
@@ -16,7 +17,8 @@ export default async function RitualPage() {
   return (
     <RitualFlow
       ritualId={ritual.id} completed={!!ritual.completedAt} startAt={Math.min(ritual.stepsDone, 4)}
-      look={{ savedCents: goals.reduce((a, g) => a + g.balanceCents, 0), goals: goals.length, subsMonthlyCents: review.monthlyTotalCents, subs: review.items.length }}
+      look={{ goals: goals.map((g) => ({ name: g.name, cents: g.balanceCents })), subsMonthlyCents: review.monthlyTotalCents, subs: review.items.length }}
+      bg={photo("water")}
       due={due} last={last ? { id: last.id, text: last.text, done: last.done } : null} picked={current?.text ?? null}
     />
   );
