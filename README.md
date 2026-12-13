@@ -5,10 +5,10 @@
 
 ## Problem and what I built
 
-Mary & Pip's research report lists ten app features and leaves four problems open: money talk is one-way, cancel lists stop a step short, withdrawals erode savings gains, and long-run outcomes aren't measured. This is a mobile-first Next.js app that:
+Mary & Pip's research report lists ten app features and names four next steps and caveats: peer-to-peer conversation as the next thing to build and test; a cancel list being a step short of cancelling; some savings gains fading as people withdraw; and measuring confidence and well-being over 12 months. This is a mobile-first Next.js app that:
 
 - **Part A:** rebuilds their ten features at demo level (ritual, goals, auto-save, journey, subscriptions, why-explainers, gratitude, score, Learn + Ask).
-- **Part B:** builds the four open problems:
+- **Part B:** builds on those four next steps:
   - **Money Circle:** a private group of 3–5.
   - **Cancel plans:** "by when", then "Did it happen?" at the next ritual.
   - **Withdrawal pause:** three equal-weight choices, and it never blocks.
@@ -126,7 +126,7 @@ DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 
 
 | Suite | Count | Command |
 |---|---|---|
-| Unit (Vitest, offline, mock provider) | 250 | `npm test` |
+| Unit (Vitest, offline, mock provider) | 251 | `npm test` |
 | E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 29 | `npm run test:e2e` |
 
 `npm run counts` refreshes those counts; `/review` shows them live.

@@ -58,7 +58,7 @@ export default function ReviewPage() {
         <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">Engineering case study</p>
         <h1 className="font-serif text-[40px] font-bold leading-[1.1]">Money Circle: from a behavioural report to a working proof of concept.</h1>
         <p className="max-w-2xl text-[16px] text-forest-700">
-          Mary &amp; Pip's research report sets out principles, ten features and a few open problems. This POC rebuilds the features at demo level and goes deeper on the open problems, each measured from one event log.
+          Mary &amp; Pip's research report sets out principles, ten features, and the next steps and caveats it names itself. This POC rebuilds the features at demo level and goes deeper on four of those next steps, each measured from one event log.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link href="/" className="rounded-full bg-forest-800 px-5 py-3 font-serif text-[15px] font-semibold text-cream-50">Open the live demo</Link>
@@ -67,7 +67,7 @@ export default function ReviewPage() {
         </div>
       </header>
 
-      <Section eyebrow="Part B · the main point" title="Open problems, one by one.">
+      <Section eyebrow="Part B · the main point" title="Their next steps, one by one.">
         <div className="space-y-4">
           {PROBLEMS.map((p, i) => (
             <article key={p.key} data-testid={`problem-${p.key}`} className="rounded-2xl bg-sand-200 p-5">

@@ -14,7 +14,7 @@ describe("review content", () => {
     expect(FEATURES).toHaveLength(10);
     for (const f of FEATURES) expect(pageExists(f.route), f.route).toBe(true);
   });
-  it("covers the 4 open problems as principle → problem → built → measured", () => {
+  it("covers the 4 next steps as principle → problem → built → measured", () => {
     expect(PROBLEMS.map((p) => p.key)).toEqual(["peer", "cancel", "withdraw", "measure"]);
     for (const p of PROBLEMS) {
       for (const k of ["source", "problem", "built", "measured"] as const) expect(p[k].length).toBeGreaterThan(20);
@@ -54,3 +54,15 @@ describe("README", () => {
   });
   it("credits the report licence", () => expect(md).toMatch(/CC BY 4\.0/));
 });
+
+describe("respectful framing of the report", () => {
+  const files = ["README.md", "app/review/page.tsx", "content/review.ts"];
+  it("calls them next steps and caveats, not 'open problems' or things that 'aren't measured'", () => {
+    for (const f of files) {
+      const txt = readFileSync(f, "utf8");
+      expect(txt, f).not.toMatch(/problems open|open problems|aren't measured|haven't solved/i);
+    }
+    expect(readFileSync("README.md", "utf8")).toContain("names four next steps and caveats: peer-to-peer conversation as the next thing to build and test; a cancel list being a step short of cancelling; some savings gains fading as people withdraw; and measuring confidence and well-being over 12 months.");
+  });
+});
+
