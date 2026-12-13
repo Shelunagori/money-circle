@@ -2,7 +2,7 @@ export const NUDGES_PER_PERSON_PER_WEEK = 2;
 
 export type NudgeCheck =
   | { ok: true }
-  | { ok: false; reason: "self" | "already_checked_in" | "already_nudged" | "enough_nudges" | "not_in_circle" };
+  | { ok: false; reason: "self" | "already_checked_in" | "already_nudged" | "enough_nudges" | "not_in_circle" | "daily_limit" };
 
 export function canNudge(a: { from: string; to: string; targetCheckedIn: boolean; sentThisWeek: { from: string; to: string }[] }): NudgeCheck {
   if (a.from === a.to) return { ok: false, reason: "self" };

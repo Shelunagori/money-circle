@@ -26,7 +26,7 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
     try { r = await postAction({ kind, body, lessonSlug: kind === "reflection" ? lessonSlug : undefined, confirmed }); }
     catch { setFailed(true); return; } // keep the draft; nothing was posted
     if (r.status === "needs_confirm") { setWarning(r.mentions); return; }
-    if (r.status === "invalid") { setMsg(r.reason); return; }
+    if (r.status === "invalid" || r.status === "limited") { setMsg(r.reason); return; } // draft kept
     setBody(""); setWarning(null); setMsg("Shared with your circle.");
   });
 

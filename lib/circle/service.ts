@@ -3,6 +3,7 @@ import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { logEvent } from "@/lib/events";
 import { inTx, isUniqueViolation } from "@/lib/db/tx";
+import { POST_DAILY_LIMIT, NUDGE_DAILY_LIMIT, POST_LIMIT_TEXT, usedToday } from "./limits";
 import { detectMoneyMentions, type MoneyMention } from "./amounts";
 import { groupStreak, isoWeek } from "./streak";
 import { canNudge, NUDGE_TEXT, type NudgeCheck } from "./nudge";
@@ -45,7 +46,8 @@ async function requireMembership(db: Db, userId: string) {
 export type CreatePostResult =
   | { status: "posted"; id: number }
   | { status: "needs_confirm"; mentions: MoneyMention[] }
-  | { status: "invalid"; reason: string };
+  | { status: "invalid"; reason: string }
+  | { status: "limited"; reason: string };
 
 /**
  * Warn-and-confirm, never block:
@@ -66,6 +68,10 @@ export async function createPost(db: Db, input: {
   if (!POST_KINDS.includes(input.kind)) return { status: "invalid", reason: "Unknown post type." };
   const m = await getMembership(db, input.userId);
   if (!m) return { status: "invalid", reason: "Join a circle to share." };
+  if (await usedToday(db, input.userId, "circle_post_created", now) >= POST_DAILY_LIMIT) {
+    await logEvent(db, { userId: input.userId, name: "circle_post_limited", props: {}, at: now });
+    return { status: "limited", reason: POST_LIMIT_TEXT };
+  }
 
   const mentions = detectMoneyMentions(body);
   if (mentions.length && !input.confirmed) {
@@ -235,6 +241,10 @@ export async function sendNudge(db: Db, fromId: string, toId: string, now = new 
   const o = await getOverview(db, fromId, now);
   const target = o?.members.find((x) => x.id === toId);
   if (!o || !target) return { ok: false, reason: "not_in_circle" };
+  if (await usedToday(db, fromId, "circle_nudge_sent", now) >= NUDGE_DAILY_LIMIT) {
+    await logEvent(db, { userId: fromId, name: "circle_nudge_limited", props: {}, at: now });
+    return { ok: false, reason: "daily_limit" };
+  }
   const { start, end } = weekRange(now);
   const sentThisWeek = await db.select({ from: s.nudges.fromUserId, to: s.nudges.toUserId }).from(s.nudges)
     .where(and(eq(s.nudges.circleId, o.circleId), gte(s.nudges.at, start), lt(s.nudges.at, end)));

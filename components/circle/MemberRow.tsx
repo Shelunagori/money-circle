@@ -3,13 +3,14 @@ import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { nudgeAction } from "@/app/(app)/circle/actions";
 import { Avatar } from "./Avatar";
+import { NUDGE_LIMIT_TEXT } from "@/lib/circle/limits";
 
 export function MemberRow({ m, isMe }: { m: { id: string; name: string; avatarColor: string; checkedIn: boolean; nudgedByMe: boolean }; isMe: boolean }) {
   const [sent, setSent] = useState(m.nudgedByMe);
   const [note, setNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <li className="flex items-center gap-3 py-2.5" data-testid={`member-${m.id}`}>
+    <li className="flex flex-wrap items-center gap-3 py-2.5" data-testid={`member-${m.id}`}>
       <Avatar name={m.name} color={m.avatarColor} size={36} />
       <span className="flex-1 text-[14px]">{m.name}{isMe && " (you)"}</span>
       {m.checkedIn ? (
@@ -23,12 +24,13 @@ export function MemberRow({ m, isMe }: { m: { id: string; name: string; avatarCo
           onClick={() => start(async () => {
             const r = await nudgeAction(m.id);
             if (r.ok) setSent(true);
-            else setNote(r.reason === "enough_nudges" ? `${m.name} has already heard from the circle this week.` : "Couldn't send that one.");
+            else setNote(r.reason === "enough_nudges" ? `${m.name} has already heard from the circle this week.`
+              : r.reason === "daily_limit" ? NUDGE_LIMIT_TEXT : "Couldn't send that one.");
           })}>
           Send a gentle nudge
         </button>
       )}
-      {note && <span className="sr-only" role="status">{note}</span>}
+      {note && <p className="basis-full pl-12 text-[12px] text-forest-700" role="status">{note}</p>}
     </li>
   );
 }

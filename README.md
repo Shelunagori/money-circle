@@ -77,6 +77,7 @@ There are no REST API routes. All writes are server actions, and each one checks
 - **Seed guard:** `db:seed` refuses to wipe a hosted database unless you set `SEED_CONFIRM=yes`.
 - **Embedder-mismatch check:** retrieval only uses chunks embedded by the running embedder. If there are none, it fails loudly with "reseed with the same EMBED_PROVIDER", instead of returning wrong matches.
 - **Daily cap:** Ask allows 20 questions per browser per day (`ASK_DAILY_LIMIT`). After that, a friendly system message appears; refused questions don't count.
+- **Circle caps:** 10 posts and 5 nudges per person per day (`POST_DAILY_LIMIT`, `NUDGE_DAILY_LIMIT`), counted from the event log. Over the cap she sees a calm message and keeps her draft; refused attempts don't count.
 - **Retrieval gate:**
   - Each embedder has its own measured cutoff (local 0.23, Cloudflare 0.53). Below it, Ask says "not in the lessons" without calling the model.
   - The model may also reply `NOT_IN_LESSONS`.
@@ -126,8 +127,8 @@ DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 
 
 | Suite | Count | Command |
 |---|---|---|
-| Unit (Vitest, offline, mock provider) | 337 | `npm test` |
-| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 30 | `npm run test:e2e` |
+| Unit (Vitest, offline, mock provider) | 343 | `npm test` |
+| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 31 | `npm run test:e2e` |
 
 `npm run counts` refreshes those counts; `/review` shows them live.
 

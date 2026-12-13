@@ -83,3 +83,19 @@ test("leave and rejoin", async ({ page, context }) => {
   await page.getByRole("button", { name: "Rejoin my circle" }).click();
   await expect(page.getByTestId("streak")).toBeVisible();
 });
+
+test("daily post cap: after 10 posts today, the composer says so calmly and keeps the draft", async ({ page, context }) => {
+  await context.addCookies([{ name: "demo_user", value: "priya", url: "http://localhost:3100" }]);
+  await page.goto("/circle");
+  const composer = page.getByTestId("composer");
+  const box = composer.getByLabel("Your post");
+  for (let i = 0; i < 11; i++) {
+    await box.fill(`Small win number ${i + 1}`);
+    await composer.getByRole("button", { name: "Share" }).click();
+    const status = composer.getByRole("status");
+    await expect(status).toBeVisible();
+    if ((await status.innerText()).includes("plenty of sharing")) break;
+  }
+  await expect(composer.getByRole("status")).toContainText("plenty of sharing for one day");
+  await expect(box).not.toHaveValue("");
+});

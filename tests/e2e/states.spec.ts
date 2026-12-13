@@ -20,10 +20,10 @@ test("Circle says plainly that it's private", async ({ page }) => {
 });
 
 test("Home → Circle on a slow network shows a loading screen, not a frozen page", async ({ page }) => {
-  // Delay the navigation's data request (not prefetches), as a slow network would.
+  // Delay every request for Circle's data, as a slow network would.
   await page.route("**/circle**", async (r) => {
     const h = r.request().headers();
-    if (h["rsc"] && !h["next-router-prefetch"]) await new Promise((x) => setTimeout(x, 2000));
+    if (h["rsc"]) await new Promise((x) => setTimeout(x, 2000)); // prefetches too: a slow network slows everything
     await r.fallback();
   });
   await page.goto("/");
