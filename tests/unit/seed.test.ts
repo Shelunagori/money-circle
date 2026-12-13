@@ -80,3 +80,20 @@ describe("seed: learn library", () => {
     expect(Number(r.n)).toBeGreaterThanOrEqual(25);
   });
 });
+
+describe("seed: anchor + circle demo", () => {
+  it("can anchor to any date (CLI uses now) and stays deterministic in shape", async () => {
+    const db3 = await createTestDb();
+    const anchor = new Date("2027-03-10T12:00:00Z");
+    await seed(db3, { anchor });
+    const [r] = await db3.select({ max: sql<string>`max(${s.events.at})` }).from(s.events);
+    expect(new Date(r.max).getTime()).toBeLessThanOrEqual(anchor.getTime());
+    expect(new Date(r.max).getTime()).toBeGreaterThan(anchor.getTime() - 7 * 86_400_000);
+  });
+  it("Dee has no check-in in the final week, so there's someone to nudge", async () => {
+    const lastWeekStart = new Date(SEED_ANCHOR.getTime() - 7 * 86_400_000);
+    const rit = await db.select().from(s.rituals).where(sql`${s.rituals.userId} = 'dee' and ${s.rituals.completedAt} >= ${lastWeekStart.toISOString()}`);
+    const posts = await db.select().from(s.circlePosts).where(sql`${s.circlePosts.userId} = 'dee' and ${s.circlePosts.at} >= ${lastWeekStart.toISOString()}`);
+    expect(rit.length + posts.length).toBe(0);
+  });
+});

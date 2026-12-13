@@ -15,7 +15,7 @@ export const EVENT_NAMES = [
   "withdrawal_started", "withdrawal_paused",
   "lesson_started", "lesson_step_viewed", "lesson_completed", "question_asked",
   "circle_post_created", "circle_amount_warning", "circle_reaction", "circle_nudge_sent",
-  "circle_muted", "circle_reported", "circle_left",
+  "circle_muted", "circle_reported", "circle_left", "circle_rejoined",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

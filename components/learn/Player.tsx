@@ -64,6 +64,7 @@ export function Player({ lesson, startStep = 1 }: { lesson: Lesson; startStep?: 
         <div className="rounded-2xl bg-butter-100 p-4 text-[14px]">
           <p className="font-serif text-[16px] font-semibold">Nice, you finished this one.</p>
           <p className="mt-1">Got a question about it? <Link className="underline" href="/learn/ask">Ask the library</Link>.</p>
+          <p className="mt-1">Or <Link className="underline" href={`/circle?share=lesson:${lesson.slug}`}>share a reflection with your circle</Link>.</p>
         </div>
       )}
     </div>

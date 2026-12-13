@@ -37,7 +37,9 @@ function rng(seed: number) {
   };
 }
 
-export const weekStart = (w: number) => new Date(SEED_ANCHOR.getTime() - (WEEKS - w) * 7 * DAY + DAY / 6);
+/** End of the simulated period. Fixed by default (deterministic tests); the CLI passes "now" so the live demo stays current. */
+let anchor = SEED_ANCHOR;
+export const weekStart = (w: number) => new Date(anchor.getTime() - (WEEKS - w) * 7 * DAY + DAY / 6);
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
 const PALETTE = ["#ECE0C8", "#F5E8C0", "#9FB09A", "#E3D67E", "#E8E4D9"];
@@ -87,7 +89,8 @@ const GRATITUDE = [
 
 type Ev = { userId: string; cohort: "circle" | "solo"; name: EventName; props: Record<string, unknown>; at: Date };
 
-export async function seed(db: Db, opts: { embedder?: Embedder } = {}) {
+export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } = {}) {
+  anchor = opts.anchor ?? SEED_ANCHOR;
   await ingestLessons(db, LESSONS, opts.embedder ?? localEmbedder);
   const r = rng(20261206);
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
@@ -126,7 +129,7 @@ export async function seed(db: Db, opts: { embedder?: Embedder } = {}) {
     for (let w = 0; w < WEEKS; w++) {
       if (!isDemo && w > 0 && r() < arm.churn) churned = true;
       if (churned) break;
-      const day = (d: number) => new Date(Math.min(weekStart(w).getTime() + d * DAY, SEED_ANCHOR.getTime() - 60_000));
+      const day = (d: number) => new Date(Math.min(weekStart(w).getTime() + d * DAY, anchor.getTime() - 60_000));
       const at = day(r() * 6.5);
       const e = (name: EventName, props: Record<string, unknown> = {}, when = at) => evs.push({ userId: u.id, cohort: u.cohort, name, props, at: when });
 
@@ -136,7 +139,7 @@ export async function seed(db: Db, opts: { embedder?: Embedder } = {}) {
       let completed = false;
       if (started) {
         e("ritual_started", { week: w });
-        completed = isDemo ? w !== 3 || u.id !== "dee" : r() < p / (p + 0.1);
+        completed = isDemo ? u.id !== "dee" || (w !== 3 && w !== WEEKS - 1) : r() < p / (p + 0.1);
         if (completed) {
           e("ritual_completed", { week: w, steps: 5 });
           const base = 2.4 + arm.pulseLift * w + trait * 3 + (r() - 0.5) * 1.6;
@@ -197,7 +200,7 @@ export async function seed(db: Db, opts: { embedder?: Embedder } = {}) {
       Array.from({ length: 4 + (i % 3) }, (_, k) => {
         const [name, monthlyCents] = SUBS[(i * 2 + k) % SUBS.length];
         const daysAgo = k === 1 ? 70 + i * 5 : 2 + k;
-        return { userId: id, name, monthlyCents, lastUsedAt: new Date(SEED_ANCHOR.getTime() - daysAgo * DAY) };
+        return { userId: id, name, monthlyCents, lastUsedAt: new Date(anchor.getTime() - daysAgo * DAY) };
       }),
     ).returning();
 
@@ -236,7 +239,7 @@ export async function seed(db: Db, opts: { embedder?: Embedder } = {}) {
   const posts: (typeof s.circlePosts.$inferInsert)[] = [];
   for (let w = 0; w < WEEKS; w++) {
     for (const [i, id] of DEMO_USER_IDS.entries()) {
-      if (r() < 0.45) {
+      if (r() < 0.45 && !(id === "dee" && w === WEEKS - 1)) {
         const kind = kinds[(w + i) % 3];
         posts.push({ circleId: circles[0].id, userId: id, kind, body: POSTS[kind][(w * 2 + i) % 4], at: new Date(weekStart(w).getTime() + (i + 1) * DAY) });
       }

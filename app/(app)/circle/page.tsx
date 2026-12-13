@@ -1,0 +1,78 @@
+import { Sprout } from "lucide-react";
+import { getDb } from "@/lib/db/client";
+import { getCurrentUser } from "@/lib/demo-user";
+import * as circle from "@/lib/circle/service";
+import { getLesson } from "@/content/lessons";
+import { timeAgo } from "@/lib/time";
+import { Card, Eyebrow, Heading, ProgressBar } from "@/components/ui";
+import { Composer } from "@/components/circle/Composer";
+import { PostCard } from "@/components/circle/PostCard";
+import { MemberRow } from "@/components/circle/MemberRow";
+import { CircleSettings } from "@/components/circle/CircleSettings";
+import { Avatar } from "@/components/circle/Avatar";
+import { rejoinAction } from "./actions";
+
+export default async function CirclePage({ searchParams }: { searchParams: Promise<{ share?: string }> }) {
+  const { share } = await searchParams;
+  const me = await getCurrentUser();
+  const db = await getDb();
+  const overview = await circle.getOverview(db, me.id);
+
+  if (!overview) {
+    return (
+      <div className="space-y-4">
+        <Eyebrow>Your circle</Eyebrow>
+        <Heading>You've stepped away for now.</Heading>
+        <p className="text-[14px] text-forest-700">That's okay. Your circle will be glad to see you whenever you're ready.</p>
+        <form action={rejoinAction}><button className="rounded-full bg-butter-100 px-5 py-3 font-serif font-semibold">Rejoin my circle</button></form>
+      </div>
+    );
+  }
+
+  const [feed, nudges, muted] = await Promise.all([circle.getFeed(db, me.id), circle.getNudgesFor(db, me.id), circle.getMuted(db, me.id)]);
+  const lesson = share?.startsWith("lesson:") ? getLesson(share.slice(7)) : undefined;
+  const { thisWeek, streak, members } = overview;
+  const now = new Date();
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Eyebrow>Your circle</Eyebrow>
+        <Heading>{overview.circleName}</Heading>
+        <div className="mt-2 flex -space-x-2">{members.map((m) => <Avatar key={m.id} name={m.name} color={m.avatarColor} size={28} />)}</div>
+      </div>
+
+      <Card tone="forest" className="space-y-2" >
+        <div className="flex items-center gap-2" data-testid="streak">
+          <Sprout size={20} strokeWidth={1.5} className="text-butter-400" aria-hidden />
+          <p className="font-serif text-[18px]">{streak > 0 ? `${streak}-week circle streak` : "A fresh week together"}</p>
+        </div>
+        <p className="text-[13px] text-sage-400">
+          {thisWeek.met ? "The circle showed up this week. Lovely." : `${thisWeek.checkedIn.length} of ${thisWeek.needed} check-ins this week keep it growing. Everyone counts, nobody's on the hook.`}
+        </p>
+        <ProgressBar value={Math.min(thisWeek.checkedIn.length, thisWeek.needed)} max={thisWeek.needed} dark label="This week's circle check-ins" />
+      </Card>
+
+      {nudges.length > 0 && (
+        <div className="rounded-2xl bg-butter-100 p-4 text-[14px]" data-testid="nudge-received">
+          {nudges.map((n, i) => <p key={i}>{n.text}</p>)}
+        </div>
+      )}
+
+      <Composer lessonSlug={lesson?.slug} lessonTitle={lesson?.title} initialKind={share === "ritual" ? "one_small_thing" : undefined} />
+
+      <section aria-label="Circle feed" className="space-y-3">
+        {feed.length === 0 ? (
+          <p className="text-[14px] text-forest-700">It's quiet here. Someone has to go first, and it's lovely when they do.</p>
+        ) : feed.map((p) => <PostCard key={p.id} post={p} ago={timeAgo(p.at, now)} />)}
+      </section>
+
+      <section aria-label="Members this week">
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-forest-700">This week</p>
+        <ul className="divide-y divide-line">{members.map((m) => <MemberRow key={m.id} m={m} isMe={m.id === me.id} />)}</ul>
+      </section>
+
+      <CircleSettings muted={muted} circleName={overview.circleName} />
+    </div>
+  );
+}

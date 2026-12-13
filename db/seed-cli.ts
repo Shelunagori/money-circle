@@ -13,5 +13,5 @@ await db.execute(sql`DO $$ DECLARE t text; BEGIN
     EXECUTE 'TRUNCATE TABLE ' || quote_ident(t) || ' RESTART IDENTITY CASCADE';
   END LOOP; END $$;`);
 const embedder = getEmbedder();
-console.log("seeded", { embedder: embedder.name, ...(await seed(db, { embedder })) });
+console.log("seeded", { embedder: embedder.name, ...(await seed(db, { embedder, anchor: new Date() })) });
 process.exit(0);
