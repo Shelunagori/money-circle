@@ -14,7 +14,6 @@ export function IntroSheet({ show }: { show: boolean }) {
   return (
     <Sheet open={open} onClose={close} title="Welcome to Money Circle">
       <div className="space-y-3">
-        <p className="font-serif text-[22px] font-semibold leading-tight">Welcome to Money Circle</p>
         <ul className="space-y-2 text-[15px] leading-snug">
           <li>Everyone here is a synthetic person with about eight weeks of made-up history.</li>
           <li>Switch between the five people in one circle with the letters at the top.</li>

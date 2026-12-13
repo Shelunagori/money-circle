@@ -7,6 +7,7 @@ test("first visit: a short intro sheet explains the demo once, then never again"
   await page.goto("/");
   const intro = page.getByRole("dialog", { name: "Welcome to Money Circle" });
   await expect(intro).toBeVisible();
+  await expect(intro.getByText("Welcome to Money Circle", { exact: true })).toHaveCount(1); // heading shown once
   await expect(intro).toContainText("synthetic");
   await expect(intro).toContainText(/switch/i);
   await expect(intro).toContainText(/no real money/i);
