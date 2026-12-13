@@ -17,12 +17,15 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
   const [warning, setWarning] = useState<MoneyMention[] | null>(null);
   const [warned, setWarned] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
   const box = useRef<HTMLTextAreaElement>(null);
 
   const submit = (confirmed = false) => start(async () => {
-    setMsg(null);
-    const r = await postAction({ kind, body, lessonSlug: kind === "reflection" ? lessonSlug : undefined, confirmed, warned });
+    setMsg(null); setFailed(false);
+    let r: Awaited<ReturnType<typeof postAction>>;
+    try { r = await postAction({ kind, body, lessonSlug: kind === "reflection" ? lessonSlug : undefined, confirmed, warned }); }
+    catch { setFailed(true); return; } // keep the draft; nothing was posted
     if (r.status === "needs_confirm") { setWarning(r.mentions); setWarned(true); return; }
     if (r.status === "invalid") { setMsg(r.reason); return; }
     setBody(""); setWarning(null); setWarned(false); setMsg("Shared with your circle.");
@@ -62,6 +65,7 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
           <Button className="py-2" disabled={pending || !body.trim()} onClick={() => submit(false)}>{pending ? "Sharing…" : "Share"}</Button>
         </div>
       )}
+      {failed && <p className="text-[13px] text-clay-500" role="alert">Couldn't share that. Check your connection and try again; your words are still here.</p>}
       {msg && <p className="text-[13px] text-forest-700" role="status">{msg}</p>}
     </div>
   );

@@ -3,93 +3,140 @@
 > **Unofficial proof of concept, built on synthetic data. Not affiliated with Mary & Pip.**
 > No real money, bank connections or accounts are involved.
 
-## What it is
+## Problem and what I built
 
-Mary & Pip's research report sets out behavioural design principles, ten app features, and a few open problems they haven't solved yet. This project is a working, mobile-first web app built from that report:
+Mary & Pip's research report lists ten app features and leaves four problems open: money talk is one-way, cancel lists stop a step short, withdrawals erode savings gains, and long-run outcomes aren't measured. This is a mobile-first Next.js app that:
 
-- **Part A** rebuilds their ten features at demo level.
-- **Part B** goes deeper on four open problems: peer-to-peer conversation, cancel follow-through, withdrawals that fade savings gains, and long-run measurement.
-- **Part C** is an engineering case study at [`/review`](app/review/page.tsx).
+- **Part A:** rebuilds their ten features at demo level (ritual, goals, auto-save, journey, subscriptions, why-explainers, gratitude, score, Learn + Ask).
+- **Part B:** builds the four open problems:
+  - **Money Circle:** a private group of 3–5.
+  - **Cancel plans:** "by when", then "Did it happen?" at the next ritual.
+  - **Withdrawal pause:** three equal-weight choices, and it never blocks.
+  - **Research dashboard + weekly confidence pulse:** circle vs solo results, with 95% confidence intervals.
+- **Part C:** a case study at [`/review`](app/review/page.tsx).
 
-A demo mode lets you switch between five people who share one circle. The seed covers about 8 weeks of history, plus 500 simulated people per arm for the research dashboard.
+Demo mode: 5 people in one circle, 8 weeks of history, plus 500 simulated people per arm for the dashboard.
 
-## How it maps to the report
+## Architecture
 
-### Part A: their ten features
+```mermaid
+flowchart LR
+  B[Browser · 390px phone frame] -->|RSC pages + server actions| N[Next.js 16 on Vercel]
+  N --> S[lib/* services<br/>goals · ritual · circle · subscriptions · score]
+  S --> DB[(Postgres + pgvector<br/>Supabase · PGlite locally)]
+  S --> E[logEvent → events<br/>stamped with cohort]
+  E --> R[/research dashboard/]
+  N --> A[Ask: retrieve → gate → LLM → cite check]
+  A -->|question + lesson excerpts only| L[LLM provider<br/>Cloudflare · Anthropic · OpenAI · mock]
+  A --> DB
+```
 
-| # | Feature | Where | What it does here |
-|---|---|---|---|
-| 1 | Pick one small thing | `/ritual`, step 4 | One action a week, asked about in next week's check-in |
-| 2 | Make saving automatic | `/goals` | Preset recurring transfer per goal (mock) |
-| 3 | Savings goals | `/goals/new` | Name, target, progress bar, its own pot |
-| 4 | Your money journey | `/journey` | Four steps, ticked off from your data |
-| 5 | Subscription review | `/subscriptions` | Everything on one screen, with "not used lately" hints |
-| 6 | Explain the why | `/ritual` | A one-line why on every step, plus "Read more" |
-| 7 | Gratitude journal | `/gratitude` | The ritual ends on a saved money moment |
-| 8 | Money Ritual | `/ritual` | Five steps, about ten minutes, once a week |
-| 9 | Financial Health Score | `/score` | One number from four parts, each with a next step |
-| 10 | Learn library | `/learn` | Step-by-step animated lessons, plus Ask: answers only from the lessons, with citations |
+## Data model (key tables)
 
-### Part B: their open problems
+| Area | Tables |
+|---|---|
+| People | `users` (cohort: circle / solo, `is_demo`) |
+| Saving | `goals`, `auto_transfers`, `transactions`, `withdrawal_attempts` (outcome: kept / less / full) |
+| Ritual | `rituals`, `weekly_actions`, `gratitude_entries`, `journey_steps` |
+| Subscriptions | `subscriptions`, `cancel_plans` (planned → done / not_yet / dropped; at most one open plan per subscription) |
+| Circle | `circles`, `circle_members`, `circle_posts`, `reactions`, `nudges`, `mutes`, `reports` |
+| Learn | `lessons`, `lesson_steps`, `lesson_chunks` (embedding + embedder name), `lesson_progress` |
+| Research | `events` (name, props, cohort, time): the dashboard is built from this table alone |
 
-| Report principle and open problem (paraphrased) | What's built | How it's measured |
-|---|---|---|
-| **P3, normalising money talk:** Learn talks one way today; peer-to-peer is what they want to build and test next | **Money Circle** (`/circle`): private group of 3–5, shared small things/wins/reflections, cheers, a group weekly streak, gentle nudges, amount warning before posting, mute/report/leave | Circle vs solo on ritual completion, week-8 activity and a weekly confidence pulse |
-| **P4, confidence:** a cancel list stops a step short of cancelling; they track follow-through | **Cancel plans** (`/subscriptions`): which one, by when; the next ritual asks "Did it happen?" | Plans checked vs done |
-| **P1, tiny changes:** part of the savings gain fades as people withdraw | **Withdrawal pause** (`/goals/…/withdraw`): goal and progress shown, three equal-weight choices, never blocks | Keep / withdraw less / withdraw all |
-| **P5, metrics that matter:** weekly engagement now; confidence, community and financial well-being over 12 months | **Event log + research dashboard** (`/research`) and a **weekly confidence pulse** in the ritual: every action stamped with cohort, 95% confidence intervals | The dashboard itself |
+Schema: [lib/db/schema.ts](lib/db/schema.ts).
 
-### Part C
+## Routes and server actions
 
-[`/review`](app/review/page.tsx) covers, for each open problem, the report's point, the problem, what was built and how it's measured. It also includes the architecture, data model, RAG flow, guardrails, known limitations, live test counts and design decisions.
+There are no REST API routes. All writes are server actions, and each one checks the current demo user on the server.
 
-## Run it locally
+- **Pages:** `/`, `/ritual`, `/goals`, `/goals/new`, `/goals/[id]/withdraw`, `/subscriptions`, `/circle`, `/journey`, `/gratitude`, `/score`, `/learn`, `/learn/[slug]`, `/learn/ask`, `/research`, `/review`.
+- **Server actions:**
 
-Requirements: Node 20.12+ (for `process.loadEnvFile`).
+| File | Actions |
+|---|---|
+| [app/actions.ts](app/actions.ts) | `switchUser` |
+| [ritual/actions.ts](app/(app)/ritual/actions.ts) | `stepAction`, `pulseAction`, `pickAction`, `lastDoneAction`, `finishAction` |
+| [goals/actions.ts](app/(app)/goals/actions.ts) | `createGoalAction`, `setAutoTransferAction`, `startWithdrawalAction`, `completeWithdrawalAction` |
+| [subscriptions/actions.ts](app/(app)/subscriptions/actions.ts) | `planCancelAction`, `checkPlanAction` |
+| [circle/actions.ts](app/(app)/circle/actions.ts) | `postAction`, `reactAction`, `nudgeAction`, `muteAction`, `reportAction`, `leaveAction`, `rejoinAction` |
+| [learn/actions.ts](app/(app)/learn/actions.ts) | `askOne`, `trackLesson` |
+
+## Security and privacy
+
+- **No real data:** every person, balance and post is synthetic and seeded. There is no auth, and no bank or payment connection. The demo user is a cookie.
+- **Nothing about the user goes to an AI:** Ask sends the model only the question and the matching lesson excerpts. No name, id, balance or history is sent. Questions are not stored; the event log records only the outcome and the number of citations.
+- **Amount detection:** before a Circle post goes out, [lib/circle/amounts.ts](lib/circle/amounts.ts) flags figures ("$40", "5k", "200 bucks") and pay words ("salary", "net worth"), then warns and asks her to confirm. It nudges rather than blocks, because sharing an amount is still her choice.
+- **Private circle:** posts are visible only to members, and the screen says so. Mute, report and leave are always one tap away.
+- **Secrets:**
+  - Keys live only in `.env.local` and Vercel env vars, and `.env*` is gitignored except `.env.example`.
+  - No key reaches the browser: all provider calls run on the server.
+  - The error screen never shows raw error text.
+
+## Failure handling
+
+- **Seed guard:** `db:seed` refuses to wipe a hosted database unless you set `SEED_CONFIRM=yes`.
+- **Embedder-mismatch check:** retrieval only uses chunks embedded by the running embedder. If there are none, it fails loudly with "reseed with the same EMBED_PROVIDER", instead of returning wrong matches.
+- **Daily cap:** Ask allows 20 questions per browser per day (`ASK_DAILY_LIMIT`). After that, a friendly system message appears; refused questions don't count.
+- **Retrieval gate:**
+  - Each embedder has its own measured cutoff (local 0.23, Cloudflare 0.53). Below it, Ask says "not in the lessons" without calling the model.
+  - The model may also reply `NOT_IN_LESSONS`.
+  - Citations to sources that weren't retrieved are stripped.
+- **Loading and errors:**
+  - Every screen shows a skeleton while loading, and a calm "Try again" screen if it fails.
+  - In Ask, a failed request says so and offers a retry.
+  - In Circle, a failed post keeps the draft, and a failed cheer is explained and left unchanged.
+- **Data rules:**
+  - One open cancel plan per subscription.
+  - "Keeping it" is final.
+  - "Followed through" counts only subscriptions that are really cancelled.
+
+## What's left for production
+
+- Real auth (passkeys / email), per-user authorisation on every query, and row-level security in Supabase.
+- Bank data via an aggregator. Subscription detection would then come from real transactions instead of the seed.
+- Server-side moderation of Circle reports, plus a rate limit on posting and nudges.
+- An Ask cap per account, not per cookie. Evaluation sets for the retrieval cutoff on each embedder.
+- Pre-registration for the circle vs solo study, IRB / consent text, and a retention policy for `events`.
+- Observability: error tracking with the digests, plus uptime checks.
+
+## Run it
+
+Requires Node 20.12+.
 
 ```bash
 npm install
-npm run db:seed        # creates a local Postgres (PGlite, in .pglite/) and seeds it
-npm run dev            # http://localhost:3000
+npm run db:seed        # local Postgres (PGlite in .pglite/), seeded
+npm run dev            # http://localhost:3000. Switch person with the avatars at the top.
 ```
 
-No external database or API keys are needed. Without keys, Ask uses a built-in extractive mock and a local embedder.
+No keys are needed: Ask falls back to a mock model and a local embedder. To use a real model, copy `.env.example` to `.env.local` and set **one** of the following, then reseed so the lesson index matches:
 
-To use a real model, copy `.env.example` to `.env.local` and set **one** of these:
-
-- `CF_ACCOUNT_ID` + `CF_API_TOKEN`: Cloudflare Workers AI (Llama 3.3 70B + bge-m3); this is the default when present
+- `CF_ACCOUNT_ID` + `CF_API_TOKEN` (default when present)
 - `ANTHROPIC_API_KEY` with `LLM_PROVIDER=anthropic`
 - `OPENAI_API_KEY` with `LLM_PROVIDER=openai`
 
-Then run `npm run db:seed` again so the lesson index is rebuilt with the matching embedder.
-
-### Hosted Postgres (Supabase)
-
-Setting `DATABASE_URL` switches the app from PGlite to that database. Use the transaction pooler string (port 6543) for the running app, and the direct connection (port 5432) for one-off scripts:
+Hosted Postgres: set `DATABASE_URL`. Use the pooler (port 6543) for the app and the direct connection (port 5432) for scripts:
 
 ```bash
-DATABASE_URL="<direct string>" npm run db:migrate                    # applies db/migrations (enables pgvector)
-DATABASE_URL="<direct string>" SEED_CONFIRM=yes npm run db:seed      # wipes and reseeds; refuses without SEED_CONFIRM
+DATABASE_URL="<direct>" npm run db:migrate
+DATABASE_URL="<direct>" SEED_CONFIRM=yes npm run db:seed   # wipes and reseeds; 8 weeks back from today
 ```
 
-The seed builds 8 weeks of history back from today, so re-seed now and then to keep the demo current. It also indexes the lessons with whichever embedder is configured, which must match production (Cloudflare when `CF_*` is set). Tests set `FORCE_PGLITE=1` and never touch `DATABASE_URL`.
+## Tests
 
-Tests:
+| Suite | Count | Command |
+|---|---|---|
+| Unit (Vitest, offline, mock provider) | 250 | `npm test` |
+| E2E (Playwright: desktop + 390px mobile, isolated seeded DB) | 29 | `npm run test:e2e` |
 
-```bash
-npm test               # Vitest unit tests (offline, mock provider)
-npm run test:e2e       # Playwright: desktop + one 390px mobile run, isolated seeded database
-npm run counts         # refresh the test counts shown on /review
-```
-
-Useful pages: `/` (app, use the avatars at the top to switch person), `/research`, `/review`.
+`npm run counts` refreshes those counts; `/review` shows them live.
 
 ## Live demo
 
-_Link added at deploy (Phase 8)._
+https://money-circle-seven.vercel.app
 
 ## Credits and licence
 
 Photos from Unsplash, used under the Unsplash License.
 
-Design reference: Mary & Pip's research report, used under **CC BY 4.0**. Colours and type are matched to the report; all microcopy, lessons and data in this project are original and synthetic. Mary & Pip did not make, review or endorse this project.
+Design reference: Mary & Pip's research report, used under **CC BY 4.0**. All microcopy, lessons and data here are original and synthetic. Mary & Pip did not make, review or endorse this project.

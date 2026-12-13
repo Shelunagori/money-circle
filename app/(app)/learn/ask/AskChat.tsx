@@ -7,7 +7,7 @@ import { toCitedSegments, formatRange } from "@/lib/rag/render";
 import type { AnswerResult } from "@/lib/rag/answer";
 
 const EXAMPLES = ["What is the ostrich effect?", "Why does automatic saving work?", "How is an emergency fund measured?", "How is a Roth IRA taxed?"];
-type Msg = { id: number; role: "user"; text: string } | { id: number; role: "bot"; res: AnswerResult };
+type Msg = { id: number; role: "user"; text: string } | { id: number; role: "bot"; res: AnswerResult } | { id: number; role: "error"; question: string };
 
 function Answer({ res, disclaimer }: { res: AnswerResult; disclaimer: string }) {
   const { segments, groups } = toCitedSegments(res.text, res.citations);
@@ -55,12 +55,21 @@ export function AskChat({ disclaimer }: { disclaimer: string }) {
     if (!question || pending) return;
     setDraft("");
     setMsgs((m) => [...m, { id: nextId.current++, role: "user", text: question }]);
-    start(async () => {
-      let res: AnswerResult;
-      try { res = await askOne(question); }
-      catch { res = { kind: "not_covered", text: "Something went wrong on our side. Please try again in a moment.", citations: [], related: [] }; }
+    ask(question);
+  };
+  // Network or server failure: say so plainly (not "not covered") and offer the same question again.
+  const ask = (question: string) => start(async () => {
+    try {
+      const res = await askOne(question);
       setMsgs((m) => [...m, { id: nextId.current++, role: "bot", res }]);
-    });
+    } catch {
+      setMsgs((m) => [...m, { id: nextId.current++, role: "error", question }]);
+    }
+  });
+  const retry = (id: number, question: string) => {
+    if (pending) return;
+    setMsgs((m) => m.filter((x) => x.id !== id));
+    ask(question);
   };
 
   return (
@@ -74,6 +83,11 @@ export function AskChat({ disclaimer }: { disclaimer: string }) {
         {msgs.map((m) => m.role === "user" ? (
           <div key={m.id} className="flex justify-end">
             <p className="max-w-[80%] whitespace-pre-wrap rounded-[20px] rounded-br-md bg-forest-800 px-4 py-2.5 text-[15px] text-cream-50" data-testid="question">{m.text}</p>
+          </div>
+        ) : m.role === "error" ? (
+          <div key={m.id} role="alert" data-testid="answer" data-kind="error" className="max-w-[85%] space-y-2 rounded-[20px] rounded-bl-md bg-butter-100 px-4 py-3 text-[14px]">
+            <p>Sorry, I couldn't reach the lessons just now. Check your connection and try again.</p>
+            <button type="button" disabled={pending} onClick={() => retry(m.id, m.question)} className="pressable rounded-full bg-forest-800 px-3 py-1.5 text-[13px] text-cream-100">Try again</button>
           </div>
         ) : m.res.kind === "limited" ? (
           <p key={m.id} role="status" data-testid="answer" data-kind="limited" className="mx-auto max-w-[90%] rounded-2xl bg-butter-100 px-4 py-2.5 text-center text-[13px]">{m.res.text}</p>

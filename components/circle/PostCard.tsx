@@ -15,6 +15,12 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
   const [menu, setMenu] = useState(false);
   const [reported, setReported] = useState(false);
   const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  // Any failed action: nothing changed on the server, so the card stays as it was and says so.
+  const run = (fn: () => Promise<unknown>, what: string, after?: () => void) => start(async () => {
+    setError(null);
+    try { await fn(); after?.(); } catch { setError(`Couldn't ${what}. Check your connection and try again.`); }
+  });
   const count = (e: string) => post.reactions.find((r) => r.emoji === e);
 
   return (
@@ -41,10 +47,10 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
                 </div>
               ) : (
                 <div role="menu" className="overflow-hidden rounded-2xl bg-sand-200 text-[16px]">
-                  <button role="menuitem" className="pressable block w-full px-4 py-4 text-left" onClick={() => start(async () => { await muteAction(post.author.id, true); setMenu(false); })}>
+                  <button role="menuitem" className="pressable block w-full px-4 py-4 text-left" onClick={() => run(() => muteAction(post.author.id, true), "mute", () => setMenu(false))}>
                     Mute {post.author.name}<span className="block text-[13px] text-forest-700">You won't see their posts. They won't know.</span>
                   </button>
-                  <button role="menuitem" className="pressable block w-full border-t border-line px-4 py-4 text-left" onClick={() => start(async () => { await reportAction(post.id, "Reported from feed"); setReported(true); })}>
+                  <button role="menuitem" className="pressable block w-full border-t border-line px-4 py-4 text-left" onClick={() => run(() => reportAction(post.id, "Reported from feed"), "send the report", () => setReported(true))}>
                     Report this post<span className="block text-[13px] text-forest-700">For anything unkind or unsafe.</span>
                   </button>
                 </div>
@@ -60,13 +66,14 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
           const c = count(e);
           return (
             <button key={e} disabled={pending} aria-pressed={!!c?.mine} aria-label={`${EMOJI_LABEL[e]}${c ? `, ${c.count}` : ""}`}
-              onClick={() => start(() => reactAction(post.id, e))}
+              onClick={() => run(() => reactAction(post.id, e), "send that")}
               className={`pressable rounded-full px-3 py-1.5 text-[14px] ring-1 ${c?.mine ? "bg-butter-100 ring-butter-400" : "bg-cream-50 ring-line hover:bg-sand-200"}`}>
               {e}{c ? ` ${c.count}` : ""}
             </button>
           );
         })}
       </div>
+      {error && <p className="mt-2 text-[13px] text-clay-500" role="alert">{error}</p>}
     </article>
   );
 }

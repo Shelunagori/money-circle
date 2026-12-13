@@ -12,6 +12,7 @@ import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import type { EventName } from "@/lib/events";
 import { and, eq } from "drizzle-orm";
+import { isoWeek } from "@/lib/circle/streak";
 import { LESSONS } from "@/content/lessons";
 import { ingestLessons } from "@/lib/rag/ingest";
 import { localEmbedder, type Embedder } from "@/lib/llm/embed";
@@ -240,13 +241,17 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
     }
 
     for (const wk of demoWeeks.get(id) ?? []) {
+      // Week keys are ISO Mondays, the same key the app looks up. A half-done ritual is history only:
+      // if it falls in the current ISO week (anchor near a week boundary), leave this week open instead.
+      const week = isoWeek(weekStart(wk.week));
+      if (!wk.completed && week === isoWeek(anchor)) continue;
       const [rit] = await db.insert(s.rituals).values({
-        userId: id, week: isoDate(weekStart(wk.week)), startedAt: wk.at,
+        userId: id, week, startedAt: wk.at,
         completedAt: wk.completed ? new Date(wk.at.getTime() + 9 * 60_000) : null, stepsDone: wk.completed ? 5 : 2,
       }).returning();
       if (wk.completed) {
         await db.insert(s.gratitudeEntries).values({ userId: id, ritualId: rit.id, text: GRATITUDE[(wk.week + i) % GRATITUDE.length], at: rit.completedAt! });
-        await db.insert(s.weeklyActions).values({ userId: id, week: isoDate(weekStart(wk.week)), text: POSTS.one_small_thing[(wk.week + i) % 4], source: "ritual", done: wk.week < WEEKS - 1 && r() < 0.7 });
+        await db.insert(s.weeklyActions).values({ userId: id, week, text: POSTS.one_small_thing[(wk.week + i) % 4], source: "ritual", done: wk.week < WEEKS - 1 && r() < 0.7 });
       }
     }
 

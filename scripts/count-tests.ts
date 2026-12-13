@@ -34,5 +34,10 @@ export function countTests() {
 if (process.argv[1]?.endsWith("count-tests.ts")) {
   const c = countTests();
   writeFileSync("content/test-counts.json", JSON.stringify(c, null, 2) + "\n");
+  // Keep the README's Tests table in step.
+  const md = readFileSync("README.md", "utf8")
+    .replace(/^(\| Unit \([^|]*\| )[^|]*(\|)/m, `$1${c.unit} $2`)
+    .replace(/^(\| E2E \([^|]*\| )[^|]*(\|)/m, `$1${c.e2e} $2`);
+  writeFileSync("README.md", md);
   console.log(c);
 }

@@ -38,7 +38,14 @@ describe("review content", () => {
 describe("README", () => {
   const md = readFileSync("README.md", "utf8");
   it("has the required sections", () => {
-    for (const h of ["## What it is", "## How it maps to the report", "## Run it locally", "## Live demo"]) expect(md).toContain(h);
+    for (const h of ["## Problem and what I built", "## Architecture", "## Data model", "## Routes and server actions", "## Security and privacy",
+      "## Failure handling", "## What's left for production", "## Run it", "## Tests", "## Live demo"]) expect(md).toContain(h);
+    expect(md).toContain("```mermaid");
+  });
+  it("states the current test counts", () => {
+    const c = JSON.parse(readFileSync("content/test-counts.json", "utf8"));
+    expect(md).toContain(`| ${c.unit} |`);
+    expect(md).toContain(`| ${c.e2e} |`);
   });
   it("says it's unofficial, synthetic and unaffiliated", () => {
     expect(md).toMatch(/unofficial/i);

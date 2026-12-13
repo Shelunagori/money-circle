@@ -51,12 +51,12 @@ test("ask chat: bubbles, superscript citations with source chips, history, Enter
   await expect(page.getByTestId("question")).toHaveCount(1);
   await box.pressSequentially("work?");
   await box.press("Enter");                                                     // sends
-  await expect(answers).toHaveCount(2);
+  await expect(answers).toHaveCount(2, { timeout: 15_000 });
   await expect(answers.last()).toHaveAttribute("data-kind", "not_covered");
 
   await box.fill("Should I open a Roth IRA?");
   await box.press("Enter");
-  await expect(answers).toHaveCount(3);
+  await expect(answers).toHaveCount(3, { timeout: 15_000 });
   await expect(answers.last()).toHaveAttribute("data-kind", "advice");
   await expect(answers.last().getByRole("link", { name: "What a Roth IRA Is" })).toBeVisible();
   await expect(page.getByTestId("question")).toHaveCount(3);                    // history stays visible

@@ -1,4 +1,4 @@
-import { Sprout } from "lucide-react";
+import { Lock, Sprout } from "lucide-react";
 import { getDb } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/demo-user";
 import * as circle from "@/lib/circle/service";
@@ -38,6 +38,10 @@ export default async function CirclePage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-5">
       <LargeTitle eyebrow="Your circle" title={overview.circleName} sub={`${thisWeek.checkedIn.length} of ${members.length} checked in this week`} />
+      <p className="-mt-2 flex items-start gap-2 rounded-xl bg-sand-300 px-3 py-2 text-[13px] leading-snug text-forest-800" data-testid="circle-private">
+        <Lock size={15} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden />
+        <span><strong>Private.</strong> Only the {members.length} people in this circle see what's shared here. Nothing is public, and amounts stay off by default.</span>
+      </p>
       <ul className="rail -mx-5 flex gap-4 overflow-x-auto px-5" aria-label="Members">
         {members.map((m) => (
           <li key={m.id} className="flex w-14 shrink-0 flex-col items-center gap-1.5 text-center">

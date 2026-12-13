@@ -155,3 +155,23 @@ describe("seed: no empty demo screens", () => {
   });
 });
 
+describe("seed: ritual weeks line up with the app's ISO weeks", () => {
+  it("stores ritual and weekly-action weeks as ISO Mondays, whatever the anchor's weekday", async () => {
+    const { isoWeek } = await import("@/lib/circle/streak");
+    const dbW = await createTestDb();
+    await seed(dbW, { anchor: new Date("2026-12-16T15:00:00Z") }); // a Wednesday
+    const rows = [...await dbW.select({ w: s.rituals.week }).from(s.rituals), ...await dbW.select({ w: s.weeklyActions.week }).from(s.weeklyActions)];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { w } of rows) expect(isoWeek(new Date(`${w}T12:00:00Z`))).toBe(w);
+  });
+
+  it("on a Sunday evening, Rosa's ritual for this week still starts at step 1", async () => {
+    const { isoWeek } = await import("@/lib/circle/streak");
+    const sundayEve = new Date("2026-12-13T20:00:00Z");
+    const db4 = await createTestDb();
+    await seed(db4, { anchor: sundayEve });
+    const rows = await db4.select().from(s.rituals).where(sql`${s.rituals.userId} = 'rosa' and ${s.rituals.week} = ${isoWeek(sundayEve)}`);
+    expect(rows.every((r) => r.stepsDone === 0 && !r.completedAt)).toBe(true);
+  });
+});
+
