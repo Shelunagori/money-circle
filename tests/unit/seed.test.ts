@@ -97,3 +97,11 @@ describe("seed: anchor + circle demo", () => {
     expect(rit.length + posts.length).toBe(0);
   });
 });
+
+describe("seed: phase 5 demo state", () => {
+  it("Maya has an open cancel plan that's due, so 'Did it happen?' shows", async () => {
+    const { getDuePlans } = await import("@/lib/subscriptions/service");
+    const due = await getDuePlans(db, "maya", SEED_ANCHOR);
+    expect(due.some((d) => d.status === "planned")).toBe(true);
+  });
+});

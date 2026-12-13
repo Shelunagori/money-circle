@@ -1,4 +1,5 @@
-import { Target, Flame, Users, BookOpen } from "lucide-react";
+import Link from "next/link";
+import { Target, Flame, Users, BookOpen, Receipt } from "lucide-react";
 import { getCurrentUser } from "@/lib/demo-user";
 import { Card, Eyebrow, Heading, ProgressBar, Tile } from "@/components/ui";
 
@@ -28,9 +29,10 @@ export default async function Home() {
 
       <div className="grid grid-cols-2 gap-3">
         <Tile icon={Flame} title="Money Ritual" meta="5 steps · 10 min" tone="butter" />
-        <Tile icon={Target} title="Goals" meta="Your pots" />
-        <Tile icon={Users} title="Your circle" meta="Sunday Circle" tone="forest" />
-        <Tile icon={BookOpen} title="Learn" meta="Bite-size lessons" />
+        <Link href="/goals"><Tile icon={Target} title="Goals" meta="Your pots" /></Link>
+        <Link href="/circle"><Tile icon={Users} title="Your circle" meta="Sunday Circle" tone="forest" /></Link>
+        <Link href="/learn"><Tile icon={BookOpen} title="Learn" meta="Bite-size lessons" /></Link>
+        <Link href="/subscriptions"><Tile icon={Receipt} title="Subscriptions" meta="You using all of these?" /></Link>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@
 import type { Db } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import type { EventName } from "@/lib/events";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { LESSONS } from "@/content/lessons";
 import { ingestLessons } from "@/lib/rag/ingest";
 import { localEmbedder, type Embedder } from "@/lib/llm/embed";
@@ -212,6 +212,17 @@ export async function seed(db: Db, opts: { embedder?: Embedder; anchor?: Date } 
         status: c.done ? "done" : "not_yet", createdAt: weekStart(c.week), checkedAt: weekStart(c.week + 1),
       });
       if (c.done) await db.update(s.subscriptions).set({ status: "cancelled" }).where(eq(s.subscriptions.id, sub.id));
+    }
+
+    // Maya: one open plan that's due now, so the "Did it happen?" check-in is always demoable.
+    if (id === "maya") {
+      const open = new Set((await db.select({ sid: s.cancelPlans.subscriptionId }).from(s.cancelPlans)
+        .where(and(eq(s.cancelPlans.userId, id), inArray(s.cancelPlans.status, ["planned", "not_yet"])))).map((x) => x.sid));
+      const active = await db.select().from(s.subscriptions).where(and(eq(s.subscriptions.userId, id), eq(s.subscriptions.status, "active")));
+      const target = active.find((x) => !open.has(x.id));
+      if (target) await db.insert(s.cancelPlans).values({
+        userId: id, subscriptionId: target.id, dueBy: isoDate(new Date(anchor.getTime() - DAY)), status: "planned", createdAt: new Date(anchor.getTime() - 8 * DAY),
+      });
     }
 
     for (const wd of demoWithdraw.get(id) ?? []) {
