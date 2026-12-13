@@ -76,7 +76,7 @@ export default async function CirclePage({ searchParams }: { searchParams: Promi
       </section>
 
       <section aria-label="Members this week">
-        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-forest-700">This week</p>
+        <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">This week</p>
         <ul className="divide-y divide-line">{members.map((m) => <MemberRow key={m.id} m={m} isMe={m.id === me.id} />)}</ul>
       </section>
 

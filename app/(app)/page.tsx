@@ -55,9 +55,9 @@ export default async function Home() {
         <div className="flex">
           <Photo photo={hero} decorative priority sizes="(min-width: 640px) 160px, 38vw" className="w-[38%] shrink-0" />
           <div className="flex-1 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-sage-400">This week</p>
-            <p className="mt-1 font-serif text-[22px] italic leading-tight">Money Ritual</p>
-            <p className="mt-2 font-serif text-[34px] leading-none tabular-nums" data-testid="ritual-progress">{done}<span className="text-[18px] text-sage-400"> / 5</span></p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-sage-400">This week</p>
+            <p className="mt-1 font-serif text-[22px] font-bold leading-tight">Money Ritual</p>
+            <p className="mt-2 font-serif text-[34px] font-bold leading-none tabular-nums" data-testid="ritual-progress">{done}<span className="text-[18px] text-sage-400"> / 5</span></p>
             <p className="text-[12px] text-cream-100/85">steps done</p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export default async function Home() {
           {next ? (
             <Link href="/ritual" className="pressable flex items-center justify-between gap-3 rounded-2xl bg-butter-100 px-4 py-3 text-forest-900">
               <span className="min-w-0">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-forest-700">Next step</span>
+                <span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-forest-700">Next step</span>
                 <span className="block truncate font-serif text-[16px] font-semibold">{next.title}</span>
               </span>
               <ArrowRight size={20} aria-hidden />
@@ -86,10 +86,10 @@ export default async function Home() {
       <Link href="/score" className="pressable block rounded-[var(--radius-card)] bg-sand-200 p-4" data-testid="score-card">
         <div className="flex items-end justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-forest-700">Financial health score</p>
-            <p className="mt-1 font-serif text-[17px] font-semibold">{score.label}</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-forest-700">Financial health score</p>
+            <p className="mt-1 text-[17px] font-semibold">{score.label}</p>
           </div>
-          <p className="font-serif text-[40px] leading-none tabular-nums">{score.total}</p>
+          <p className="font-serif text-[44px] font-bold leading-none tabular-nums">{score.total}</p>
         </div>
         <div className="mt-3"><ProgressBar value={score.total} max={100} label="Score" /></div>
         <p className="mt-2 flex items-center gap-1 text-[12px] text-forest-700">See what makes it up <ChevronRight size={14} aria-hidden /></p>
@@ -98,7 +98,7 @@ export default async function Home() {
       {/* 3. Goals: photo beside the number */}
       <section aria-label="Your goals" className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-serif text-[20px] italic">Your goals</h2>
+          <h2 className="font-serif text-[20px] font-bold">Your goals</h2>
           <Link href="/goals" className="text-[13px] underline">See all</Link>
         </div>
         <ul className="rail -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">

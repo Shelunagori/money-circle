@@ -23,7 +23,7 @@ export function PostCard({ post, ago }: { post: FeedPost; ago: string }) {
         <Avatar name={post.author.name} color={post.author.avatarColor} />
         <div className="min-w-0 flex-1">
           <p className="text-[14px]"><span className="font-semibold">{post.author.name}</span> <span className="text-forest-700">· {ago}</span></p>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-forest-700">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-forest-700">
             {KIND_LABEL[post.kind]}
             {post.lessonTitle && post.lessonSlug && <> · <Link href={`/learn/${post.lessonSlug}`} className="underline normal-case tracking-normal">{post.lessonTitle}</Link></>}
           </p>

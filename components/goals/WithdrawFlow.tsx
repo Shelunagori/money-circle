@@ -41,7 +41,7 @@ export function WithdrawFlow({ goalId, goalName, balanceCents }: { goalId: numbe
         <Heading as="h2">How much would you like to take out?</Heading>
         <label htmlFor="amt" className="text-[13px] text-forest-700">From {goalName} · {formatCents(balanceCents)} available</label>
         <input id="amt" inputMode="decimal" value={input} onChange={(e) => setInput(e.target.value)} placeholder="$0"
-          className="w-full rounded-xl bg-cream-100 p-3 font-serif text-[24px] ring-1 ring-line focus:outline-2 focus:outline-forest-700" />
+          className="w-full rounded-xl bg-white p-3 font-serif text-[24px] ring-1 ring-line focus:outline-2 focus:outline-forest-700" />
         {err && <p className="text-[13px]" role="alert">{err}</p>}
         <Button type="submit" variant="dark" className="w-full" disabled={pending}>Continue</Button>
       </form>
@@ -82,7 +82,7 @@ export function WithdrawFlow({ goalId, goalName, balanceCents }: { goalId: numbe
         <Heading as="h2">How much do you need right now?</Heading>
         <label htmlFor="less" className="sr-only">Smaller amount</label>
         <input id="less" inputMode="decimal" value={less} onChange={(e) => setLess(e.target.value)} placeholder={`Less than ${formatCents(requested)}`}
-          className="w-full rounded-xl bg-cream-100 p-3 font-serif text-[24px] ring-1 ring-line focus:outline-2 focus:outline-forest-700" />
+          className="w-full rounded-xl bg-white p-3 font-serif text-[24px] ring-1 ring-line focus:outline-2 focus:outline-forest-700" />
         {err && <p className="text-[13px]" role="alert">{err}</p>}
         <Button type="submit" variant="dark" className="w-full" disabled={pending}>Withdraw this amount</Button>
       </form>

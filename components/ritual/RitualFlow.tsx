@@ -7,7 +7,7 @@ import { RITUAL_STEPS, SMALL_THINGS } from "@/lib/ritual/steps";
 import { stepAction, pulseAction, pickAction, lastDoneAction, finishAction } from "@/app/(app)/ritual/actions";
 import { DuePlansCheck } from "@/components/subscriptions/DuePlansCheck";
 import { Photo } from "@/components/ui/Photo";
-import { POC_NOTICE } from "@/components/shell/PocFooter";
+import { PocNotice } from "@/components/shell/PocNotice";
 import { formatCents } from "@/lib/money";
 import type { PhotoProps } from "@/lib/photos";
 
@@ -73,8 +73,8 @@ export function RitualFlow(p: Props) {
       <div className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-4">
         {!step ? (
           <div key="done" className="step-enter space-y-5 pt-6" data-testid="ritual-done">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-cream-50/75">Money Ritual · complete</p>
-            <h1 className="font-serif text-[34px] font-medium italic leading-[1.1]">That's your ritual for this week.</h1>
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-cream-50/75">Money Ritual · complete</p>
+            <h1 className="font-serif text-[34px] font-semibold italic leading-[1.1]">That's your ritual for this week.</h1>
             <p className="text-[15px] text-cream-50/85">Ten calm minutes, done. See you next week.</p>
             <div className="grid gap-3 pt-2">
               <Link href="/circle?share=ritual" className="pressable rounded-full bg-butter-100 px-5 py-3.5 text-center font-serif text-[16px] font-semibold text-forest-900">Tell your circle</Link>
@@ -85,8 +85,8 @@ export function RitualFlow(p: Props) {
         ) : (
           <div key={step.key} className="step-enter space-y-4 pt-3" data-testid={`ritual-step-${step.key}`}>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-cream-50/75">Step {i + 1} · {STEP_LABEL[step.key]}</p>
-              <h1 className="mt-1.5 font-serif text-[30px] font-medium italic leading-[1.12]">{step.title}</h1>
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-cream-50/75">Step {i + 1} · {STEP_LABEL[step.key]}</p>
+              <h1 className="mt-1.5 font-serif text-[30px] font-semibold italic leading-[1.12]">{step.title}</h1>
               <p className="mt-1 text-[14px] text-cream-50/80">{step.sub}</p>
             </div>
 
@@ -112,7 +112,7 @@ export function RitualFlow(p: Props) {
                 <DuePlansCheck plans={p.due} />
                 {p.last ? (
                   <div className={`${card} p-4`}>
-                    <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-forest-700">Last week's small thing</p>
+                    <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">Last week's small thing</p>
                     <p className="mt-1 font-serif text-[17px]">{p.last.text}</p>
                     {lastDone ? <p role="status" className="mt-2 flex items-center gap-1.5 text-[14px]"><Check size={16} aria-hidden /> Nice. That counts.</p>
                       : <button className="pressable mt-3 rounded-full bg-forest-800 px-4 py-2 text-[14px] text-cream-100" onClick={() => start(async () => { await lastDoneAction(p.last!.id); setLastDone(true); })}>I did it</button>}
@@ -151,7 +151,7 @@ export function RitualFlow(p: Props) {
             {step.key === "gratitude" && (
               <label className="block"><span className="sr-only">Your money moment</span>
                 <textarea value={grat} onChange={(e) => setGrat(e.target.value)} rows={4} maxLength={500} placeholder="Packed lunch three days running…"
-                  className="w-full rounded-2xl bg-cream-50 p-4 text-[15px] text-ink-900 placeholder:text-forest-700/70" />
+                  className="w-full rounded-2xl bg-white p-4 text-[15px] text-ink-900 placeholder:text-forest-700/70" />
               </label>
             )}
 
@@ -172,9 +172,8 @@ export function RitualFlow(p: Props) {
           </button>
         </div>
       )}
-      <p className="relative pb-2 text-center text-[10px] text-cream-50/70">{POC_NOTICE}</p>
-    </div>
-  ,
+      <PocNotice tone="dark" className="relative px-4 pb-2" />
+    </div>,
     root,
   );
 }

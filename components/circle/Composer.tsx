@@ -42,7 +42,7 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
       {kind === "reflection" && lessonTitle && <p className="text-[12px] text-forest-700">On the lesson “{lessonTitle}”</p>}
       <label htmlFor="post-body" className="sr-only">Your post</label>
       <textarea id="post-body" ref={box} value={body} onChange={(e) => { setBody(e.target.value); setMsg(null); }} rows={3} maxLength={280} placeholder={hint}
-        className="w-full rounded-xl bg-cream-50 p-3 text-[15px] ring-1 ring-line placeholder:text-forest-700/50 focus:outline-2 focus:outline-forest-700" />
+        className="w-full rounded-xl bg-white p-3 text-[15px] ring-1 ring-line placeholder:text-forest-700/50 focus:outline-2 focus:outline-forest-700" />
 
       {warning ? (
         <div role="alertdialog" aria-labelledby="amt-title" className="space-y-2 rounded-xl bg-butter-100 p-3 ring-1 ring-butter-400" data-testid="amount-warning">

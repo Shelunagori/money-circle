@@ -14,7 +14,7 @@ export function AskForm({ disclaimer }: { disclaimer: string }) {
       <form action={action} className="space-y-2">
         <label htmlFor="q" className="sr-only">Your question</label>
         <textarea id="q" name="question" rows={3} maxLength={500} placeholder="e.g. Why do people avoid checking their accounts?"
-          className="w-full rounded-2xl bg-cream-100 p-3 text-[15px] ring-1 ring-line placeholder:text-forest-700/50 focus:outline-2 focus:outline-forest-700" />
+          className="w-full rounded-2xl bg-white p-3 text-[15px] ring-1 ring-line placeholder:text-forest-700/50 focus:outline-2 focus:outline-forest-700" />
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
             <button key={e} type="submit" name="question" value={e} className="rounded-full bg-sand-300 px-3 py-1 text-[12px] text-forest-800 hover:bg-sand-200">{e}</button>

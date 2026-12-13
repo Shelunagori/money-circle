@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 export function Eyebrow({ children, dark, className }: { children: React.ReactNode; dark?: boolean; className?: string }) {
   return (
-    <p className={clsx("text-[12px] font-bold uppercase tracking-[0.18em]", dark ? "text-sage-400" : "text-forest-700", className)}>
+    <p className={clsx("text-[12px] font-medium uppercase tracking-[0.14em]", dark ? "text-sage-400" : "text-forest-700", className)}>
       {children}
     </p>
   );
@@ -11,7 +11,7 @@ export function Eyebrow({ children, dark, className }: { children: React.ReactNo
 
 export function Heading({ children, as: Tag = "h1", className }: { children: React.ReactNode; as?: "h1" | "h2" | "h3"; className?: string }) {
   const size = Tag === "h1" ? "text-[26px]" : Tag === "h2" ? "text-[21px]" : "text-[18px] not-italic font-semibold";
-  return <Tag className={clsx("font-serif italic font-medium leading-tight", size, className)}>{children}</Tag>;
+  return <Tag className={clsx("font-serif font-bold leading-tight tracking-[-0.01em]", size, className)}>{children}</Tag>;
 }
 
 export function Card({ children, tone = "sand", className }: { children: React.ReactNode; tone?: "sand" | "forest" | "cream"; className?: string }) {

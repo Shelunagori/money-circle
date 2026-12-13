@@ -16,8 +16,8 @@ export default async function ScorePage() {
       </div>
       <Card tone="forest">
         <div className="flex items-end justify-between">
-          <p className="font-serif text-[18px]">{score.label}</p>
-          <p className="font-serif text-[44px] leading-none" data-testid="score-total">{score.total}</p>
+          <p className="text-[17px] font-semibold">{score.label}</p>
+          <p className="font-serif text-[48px] font-bold leading-none tabular-nums" data-testid="score-total">{score.total}</p>
         </div>
         <div className="mt-3"><ProgressBar value={score.total} max={100} dark label="Score" /></div>
       </Card>

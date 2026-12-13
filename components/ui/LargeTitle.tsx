@@ -24,13 +24,13 @@ export function LargeTitle({ title, eyebrow, sub, right }: { title: string; eyeb
           "absolute inset-x-0 top-0 flex h-11 items-center justify-center border-b bg-cream-50 transition-opacity duration-200",
           compact ? "border-line opacity-100" : "pointer-events-none border-transparent opacity-0",
         )}>
-          <span className="max-w-[80%] truncate font-serif text-[16px] font-semibold">{title}</span>
+          <span className="max-w-[80%] truncate font-serif text-[16px] font-bold">{title}</span>
         </div>
       </div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {eyebrow && <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-forest-700">{eyebrow}</p>}
-          <h1 ref={ref} className="font-serif text-[32px] font-medium italic leading-[1.1] tracking-[-0.01em]">{title}</h1>
+          {eyebrow && <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">{eyebrow}</p>}
+          <h1 ref={ref} className="font-serif text-[30px] font-bold leading-[1.1] tracking-[-0.015em]">{title}</h1>
           {sub && <div className="mt-1.5 text-[14px] text-forest-700">{sub}</div>}
         </div>
         {right}

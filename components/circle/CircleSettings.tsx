@@ -9,7 +9,7 @@ export function CircleSettings({ muted, circleName }: { muted: { id: string; nam
     <section className="space-y-3 border-t border-line pt-4 text-[14px]" aria-label="Circle settings">
       {muted.length > 0 && (
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-forest-700">Muted</p>
+          <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">Muted</p>
           <ul className="mt-1 space-y-1">
             {muted.map((u) => (
               <li key={u.id} className="flex items-center justify-between">

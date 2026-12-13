@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Lora, Work_Sans } from "next/font/google";
+import { Fraunces } from "next/font/google";
 import "./globals.css";
 
-const lora = Lora({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-lora" });
-const workSans = Work_Sans({ subsets: ["latin"], variable: "--font-work-sans" });
+// Headings: a high-contrast variable serif (optical size follows font size). Body uses the system font stack.
+const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
   title: "Money Circle · unofficial POC",
@@ -13,7 +13,7 @@ export const viewport: Viewport = { themeColor: "#1a2d1f", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${lora.variable} ${workSans.variable}`}>
+    <html lang="en" className={fraunces.variable}>
       <body>{children}</body>
     </html>
   );

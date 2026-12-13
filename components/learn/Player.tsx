@@ -47,8 +47,8 @@ export function Player({ lesson, startStep = 1 }: { lesson: Lesson; startStep?: 
       </div>
 
       <div className="min-h-44">
-        <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-forest-700">{lesson.title}</p>
-        <h2 className="mt-1 font-serif text-[22px] italic leading-tight" data-testid="step-title">{step.title}</h2>
+        <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">{lesson.title}</p>
+        <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight" data-testid="step-title">{step.title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed">{step.body}</p>
       </div>
 

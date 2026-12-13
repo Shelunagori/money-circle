@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("research dashboard: headlines, charts with hover, tables, event log, synthetic label", async ({ page }) => {
   await page.goto("/research");
   await expect(page.getByTestId("synthetic-banner")).toContainText("Synthetic data");
+  await expect(page.getByText("Unofficial POC, synthetic data")).toBeVisible();
   for (const k of ["ritual", "retention", "cancel", "withdrawal", "pulse"]) {
     await expect(page.getByTestId(`headline-${k}`)).toContainText("95% CI");
   }
@@ -16,5 +17,4 @@ test("research dashboard: headlines, charts with hover, tables, event log, synth
   await page.getByText("Show table").first().click();
   await expect(page.getByRole("cell", { name: "W8" }).first()).toBeVisible();
   await expect(page.getByTestId("event-log").locator("tbody tr")).toHaveCount(15);
-  await expect(page.getByText("Unofficial POC, synthetic data")).toBeVisible();
 });

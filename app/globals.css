@@ -16,8 +16,8 @@
   --color-ink-900: #182617;
   --color-clay-500: #9c4f49; /* negative balances only, never warnings */
 
-  --font-serif: var(--font-lora), Georgia, serif;
-  --font-sans: var(--font-work-sans), system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 
   --radius-card: 1rem;
   --radius-panel: 1.5rem;

@@ -15,7 +15,7 @@ export function BottomNav() {
   const path = usePathname();
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
-    <nav aria-label="Main" className="z-10 grid shrink-0 grid-cols-4 border-t border-line bg-cream-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav aria-label="Main" className="z-10 grid shrink-0 grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
       {ITEMS.map(({ href, label, icon: Icon }) => {
         const active = isActive(href);
         return (

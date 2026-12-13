@@ -27,7 +27,7 @@ export default async function SubscriptionsPage() {
 
       <Card tone="forest" className="flex items-end justify-between">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-sage-400">Every month</p>
+          <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-sage-400">Every month</p>
           <p className="font-serif text-[32px] leading-none" data-testid="monthly-total">{formatCents(review.monthlyTotalCents)}</p>
         </div>
         <p className="text-right text-[12px] text-sage-400" data-testid="follow-through">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FEATURES, PROBLEMS, GUARDRAILS, DECISIONS, DATA_MODEL, RAG_FLOW } from "@/content/review";
 import { KNOWN_LIMITATIONS } from "@/content/limitations";
 import counts from "@/content/test-counts.json";
-import { POC_NOTICE } from "@/components/shell/PocFooter";
+import { POC_NOTICE } from "@/components/shell/PocNotice";
 
 export const metadata = { title: "Engineering review · Money Circle POC" };
 const REPO = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/Shelunagori/money-circle";
@@ -11,8 +11,8 @@ function Section({ title, eyebrow, children, id }: { title: string; eyebrow: str
   return (
     <section className="space-y-4" data-testid={id}>
       <div>
-        <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-forest-700">{eyebrow}</p>
-        <h2 className="font-serif text-[26px] italic leading-tight">{title}</h2>
+        <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">{eyebrow}</p>
+        <h2 className="font-serif text-[26px] font-bold leading-tight">{title}</h2>
       </div>
       {children}
     </section>
@@ -56,8 +56,8 @@ export default function ReviewPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-12 px-6 py-10 text-ink-900">
       <header className="space-y-4">
-        <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-forest-700">Engineering case study</p>
-        <h1 className="font-serif text-[40px] italic leading-[1.1]">Money Circle: from a behavioural report to a working proof of concept.</h1>
+        <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">Engineering case study</p>
+        <h1 className="font-serif text-[40px] font-bold leading-[1.1]">Money Circle: from a behavioural report to a working proof of concept.</h1>
         <p className="max-w-2xl text-[16px] text-forest-700">
           Mary &amp; Pip's research report sets out principles, ten features and a few open problems. This POC rebuilds the features at demo level and goes deeper on the open problems, each measured from one event log.
         </p>

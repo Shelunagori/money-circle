@@ -5,7 +5,7 @@ import { LineChart } from "@/components/research/LineChart";
 import { OutcomeBars } from "@/components/research/OutcomeBars";
 import { DataTable } from "@/components/research/DataTable";
 import { SERIES } from "@/components/research/palette";
-import { POC_NOTICE } from "@/components/shell/PocFooter";
+import { POC_NOTICE } from "@/components/shell/PocNotice";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Research dashboard · Money Circle POC" };
@@ -26,7 +26,7 @@ function Headline({ h }: { h: Dashboard["headlines"][number] }) {
   const d = h.diff;
   return (
     <div className="rounded-2xl bg-sand-200 p-4" data-testid={`headline-${h.key}`}>
-      <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-forest-700">{h.label}</p>
+      <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">{h.label}</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {(["circle", "solo"] as const).map((k) => (
           <div key={k}>
@@ -49,7 +49,7 @@ function Headline({ h }: { h: Dashboard["headlines"][number] }) {
 function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl bg-cream-100 p-5 ring-1 ring-line">
-      <h2 className="font-serif text-[20px] italic">{title}</h2>
+      <h2 className="font-serif text-[20px] font-bold">{title}</h2>
       {sub && <p className="mb-3 text-[13px] text-forest-700">{sub}</p>}
       {children}
     </section>
@@ -64,8 +64,8 @@ export default async function ResearchPage() {
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
       <header className="space-y-2">
-        <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-forest-700">Research dashboard · long-run measurement</p>
-        <h1 className="font-serif text-[34px] italic leading-tight">Does a circle change what happens over time?</h1>
+        <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-forest-700">Research dashboard · long-run measurement</p>
+        <h1 className="font-serif text-[34px] font-bold leading-tight">Does a circle change what happens over time?</h1>
         <p className="max-w-3xl text-[15px] text-forest-700">
           Circle users vs solo users across {d.weeks} weeks, computed only from the event log ({d.totalEvents.toLocaleString()} events,
           {" "}{d.cohorts.circle} circle · {d.cohorts.solo} solo). Each event carries its arm, so this reads like an A/B readout.

@@ -17,7 +17,7 @@ export function DuePlansCheck({ plans }: { plans: Due[] }) {
   if (!shown.length) return null;
   return (
     <section className="space-y-3 rounded-2xl bg-butter-100 p-4" aria-label="Did it happen?" data-testid="due-plans">
-      <p className="font-serif text-[18px] italic">Did it happen?</p>
+      <p className="font-serif text-[18px] font-bold">Did it happen?</p>
       {shown.map((p) => (
         <div key={p.id} className="space-y-2 border-t border-butter-400/50 pt-2 first:border-0 first:pt-0" data-testid={`due-${p.id}`}>
           <p className="text-[14px]">You planned to cancel <strong>{p.subscriptionName}</strong> ({formatCents(p.monthlyCents)}/mo).</p>

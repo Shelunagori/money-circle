@@ -22,6 +22,7 @@ test("390px: every tab fits the screen and the core flows work by touch", async 
   // The ritual is a full-screen flow over the tab bar, with its own way out.
   await expect(page.getByTestId("ritual-screen")).toBeVisible();
   await expect(page.getByTestId("step-counter")).toHaveText(/\d \/ 5/);
+  await expect(page.getByTestId("ritual-screen").getByTestId("poc-notice")).toBeVisible();
   await page.getByRole("link", { name: "Close the ritual" }).tap();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("this-week")).toBeVisible();

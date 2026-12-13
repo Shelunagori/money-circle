@@ -20,11 +20,11 @@ export function AutoSave({ goalId, goalName, current }: { goalId: number; goalNa
       <Sheet open={open} onClose={() => setOpen(false)} title={`Auto-save to ${goalName}`}>
         <div className="space-y-4" data-testid={`autosave-${goalName}`}>
           {done ? <p role="status" className="text-[15px]">Done. It'll run on its own from here. No real money moves in this demo.</p> : <>
-            <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-forest-700">Amount</p>
+            <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-forest-700">Amount</p>
             <div className="grid grid-cols-4 gap-2">{AMOUNTS.map((a) => (
               <button key={a} aria-pressed={amount === a} onClick={() => setAmount(a)} className={`pressable rounded-xl py-3 text-[15px] ${amount === a ? "bg-forest-800 text-cream-50" : "bg-sand-200"}`}>${a / 100}</button>
             ))}</div>
-            <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-forest-700">How often</p>
+            <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-forest-700">How often</p>
             <div className="grid grid-cols-3 gap-2">{CAD.map(([k, l]) => (
               <button key={k} aria-pressed={cadence === k} onClick={() => setCadence(k)} className={`pressable rounded-xl py-3 text-[14px] ${cadence === k ? "bg-forest-800 text-cream-50" : "bg-sand-200"}`}>{l}</button>
             ))}</div>

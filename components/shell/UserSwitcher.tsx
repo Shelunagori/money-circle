@@ -5,7 +5,7 @@ export async function UserSwitcher() {
   const [me, all] = await Promise.all([getCurrentUser(), getDemoUsers()]);
   return (
     <form action={switchUser} className="flex items-center gap-2" aria-label="Switch demo user">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest-700">Demo as</span>
+      <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-forest-700">Demo as</span>
       <div className="flex gap-1">
         {all.map((u) => (
           <button key={u.id} name="userId" value={u.id} title={u.name} aria-pressed={u.id === me?.id}
