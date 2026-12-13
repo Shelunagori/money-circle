@@ -39,7 +39,7 @@ export default async function CirclePage({ searchParams }: { searchParams: Promi
       <div>
         <Eyebrow>Your circle</Eyebrow>
         <Heading>{overview.circleName}</Heading>
-        <div className="mt-2 flex -space-x-2">{members.map((m) => <Avatar key={m.id} name={m.name} color={m.avatarColor} size={28} />)}</div>
+        <div className="mt-3 flex gap-2">{members.map((m) => <Avatar key={m.id} name={m.name} color={m.avatarColor} size={40} />)}</div>
       </div>
 
       <Card tone="forest" className="space-y-2" >
@@ -47,7 +47,7 @@ export default async function CirclePage({ searchParams }: { searchParams: Promi
           <Sprout size={20} strokeWidth={1.5} className="text-butter-400" aria-hidden />
           <p className="font-serif text-[18px]">{streak > 0 ? `${streak}-week circle streak` : "A fresh week together"}</p>
         </div>
-        <p className="text-[13px] text-sage-400">
+        <p className="text-[13px] text-cream-100">
           {thisWeek.met ? "The circle showed up this week. Lovely." : `${thisWeek.checkedIn.length} of ${thisWeek.needed} check-ins this week keep it growing. Everyone counts, nobody's on the hook.`}
         </p>
         <ProgressBar value={Math.min(thisWeek.checkedIn.length, thisWeek.needed)} max={thisWeek.needed} dark label="This week's circle check-ins" />

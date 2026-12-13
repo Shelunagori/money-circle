@@ -58,7 +58,7 @@ export function Composer({ lessonSlug, lessonTitle, initialKind }: { lessonSlug?
         </div>
       ) : (
         <div className="flex items-center justify-between">
-          <span className="text-[12px] text-forest-700/70">{body.length}/280 · feelings and progress, not amounts</span>
+          <span className="text-[12px] text-forest-700">{body.length}/280 · feelings and progress, not amounts</span>
           <Button className="py-2" disabled={pending || !body.trim()} onClick={() => submit(false)}>{pending ? "Sharing…" : "Share"}</Button>
         </div>
       )}

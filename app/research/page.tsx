@@ -32,7 +32,7 @@ function Headline({ h }: { h: Dashboard["headlines"][number] }) {
           <div key={k}>
             <p className="flex items-center gap-1.5 text-[12px]"><span className="inline-block h-0.5 w-4" style={{ background: SERIES[k].color, borderTop: k === "solo" ? `2px dashed ${SERIES[k].color}` : undefined, height: k === "solo" ? 0 : 2 }} />{SERIES[k].label}</p>
             <p className="font-serif text-[28px] leading-tight tabular-nums">{val(h[k])}</p>
-            <p className="text-[11px] text-forest-700 tabular-nums">95% CI {ci(h[k])} · n={n(h[k])}</p>
+            <p className="text-[12px] leading-snug text-forest-700 tabular-nums">95% CI {ci(h[k])}<br />n = {n(h[k])}</p>
           </div>
         ))}
       </div>
@@ -41,7 +41,7 @@ function Headline({ h }: { h: Dashboard["headlines"][number] }) {
         {d.lo !== null && <> (95% CI {isMean ? `${num(d.lo)} to ${num(d.hi)}` : `${pp(d.lo)} to ${pp(d.hi)}`})</>}
         {d.significant ? "" : " · not distinguishable from zero"}
       </p>
-      <p className="mt-1 text-[11px] text-forest-700/80">{h.definition}</p>
+      <p className="mt-1 text-[12px] text-forest-700">{h.definition}</p>
     </div>
   );
 }
@@ -62,7 +62,7 @@ export default async function ResearchPage() {
   const seriesRows = (s: { week: number; circle: number | null; solo: number | null }[], f: (v: number | null) => string) => s.map((r) => [`W${r.week}`, f(r.circle), f(r.solo)]);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+    <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
       <header className="space-y-2">
         <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-forest-700">Research dashboard · long-run measurement</p>
         <h1 className="font-serif text-[34px] italic leading-tight">Does a circle change what happens over time?</h1>
@@ -75,7 +75,7 @@ export default async function ResearchPage() {
         </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {d.headlines.map((h) => <Headline key={h.key} h={h} />)}
       </div>
 

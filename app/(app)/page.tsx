@@ -3,6 +3,11 @@ import { Target, Flame, Users, BookOpen, Receipt, Map, Heart } from "lucide-reac
 import { getCurrentUser } from "@/lib/demo-user";
 import { getDb } from "@/lib/db/client";
 import { getOverview } from "@/lib/overview";
+import { getOverview as getCircleOverview } from "@/lib/circle/service";
+import { getThisWeeksRitual } from "@/lib/ritual/service";
+import { getGoals } from "@/lib/goals/service";
+import { getReview } from "@/lib/subscriptions/service";
+import { formatCents } from "@/lib/money";
 import { Card, Eyebrow, Heading, ProgressBar, Tile } from "@/components/ui";
 
 function greeting(d = new Date()) {
@@ -12,7 +17,13 @@ function greeting(d = new Date()) {
 
 export default async function Home() {
   const me = await getCurrentUser();
-  const { score, journey } = await getOverview(await getDb(), me.id);
+  const db = await getDb();
+  const [{ score, journey }, circle, ritual, goals, review] = await Promise.all([
+    getOverview(db, me.id), getCircleOverview(db, me.id), getThisWeeksRitual(db, me.id), getGoals(db, me.id), getReview(db, me.id),
+  ]);
+  const ritualStatus = ritual?.completedAt ? "Done this week" : ritual?.stepsDone ? `${ritual.stepsDone} of 5 done` : "Not started this week";
+  const circleStatus = circle ? `${circle.thisWeek.checkedIn.length} of ${circle.members.length} checked in` : "Not in a circle";
+  const unused = review.items.filter((i) => i.maybeUnused && !i.plan).length;
   return (
     <div className="space-y-5">
       <div>
@@ -33,11 +44,11 @@ export default async function Home() {
       </Link>
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href="/ritual"><Tile icon={Flame} title="Money Ritual" meta="5 steps · 10 min" tone="butter" /></Link>
-        <Link href="/goals"><Tile icon={Target} title="Goals" meta="Your pots" /></Link>
-        <Link href="/circle"><Tile icon={Users} title="Your circle" meta="Sunday Circle" tone="forest" /></Link>
+        <Link href="/ritual"><Tile icon={Flame} title="Money Ritual" meta="5 steps · 10 min" status={ritualStatus} tone="butter" /></Link>
+        <Link href="/goals"><Tile icon={Target} title="Goals" meta={`${goals.length} pots`} status={`${formatCents(goals.reduce((a, g) => a + g.balanceCents, 0), { cents: false })} saved`} /></Link>
+        <Link href="/circle"><Tile icon={Users} title="Your circle" meta={circle?.circleName ?? "Sunday Circle"} status={circleStatus} tone="forest" /></Link>
         <Link href="/learn"><Tile icon={BookOpen} title="Learn" meta="Bite-size lessons" /></Link>
-        <Link href="/subscriptions"><Tile icon={Receipt} title="Subscriptions" meta="You using all of these?" /></Link>
+        <Link href="/subscriptions"><Tile icon={Receipt} title="Subscriptions" meta="You using all of these?" status={unused ? `${unused} not used lately` : "All in use"} /></Link>
         <Link href="/journey"><Tile icon={Map} title="Your journey" meta={journey.current ? `Step ${journey.current} of 4` : "All steps done"} /></Link>
         <Link href="/gratitude"><Tile icon={Heart} title="Gratitude" meta="Moments worth keeping" tone="forest" /></Link>
       </div>

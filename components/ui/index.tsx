@@ -71,14 +71,15 @@ export function IconDisc({ icon: Icon, tone = "forest", size = 40 }: { icon: Luc
 }
 
 /** Flat colour tile with an icon, standing in for the app's photo tiles. */
-export function Tile({ icon: Icon, title, meta, tone = "sand" }: { icon: LucideIcon; title: string; meta?: string; tone?: "sand" | "forest" | "butter" }) {
+export function Tile({ icon: Icon, title, meta, status, tone = "sand" }: { icon: LucideIcon; title: string; meta?: string; status?: string; tone?: "sand" | "forest" | "butter" }) {
   const t = { sand: "bg-sand-200 text-ink-900", forest: "bg-forest-800 text-cream-100", butter: "bg-butter-100 text-forest-900" }[tone];
   return (
-    <div className={clsx("flex aspect-square flex-col justify-between rounded-[var(--radius-card)] p-3", t)}>
+    <div className={clsx("flex h-full min-h-[104px] flex-col justify-between gap-2 rounded-[var(--radius-card)] p-3", t)}>
       <Icon size={22} strokeWidth={1.5} aria-hidden />
       <div>
         <p className="font-serif text-[15px] font-semibold leading-tight">{title}</p>
-        {meta && <p className="mt-0.5 text-[12px] opacity-75">{meta}</p>}
+        {meta && <p className="mt-0.5 text-[12px] opacity-80">{meta}</p>}
+        {status && <p className="mt-1 text-[12px] font-semibold" data-testid="tile-status">{status}</p>}
       </div>
     </div>
   );

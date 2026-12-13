@@ -4,7 +4,6 @@ import { LESSONS } from "@/content/lessons";
 import { Eyebrow, Heading, Tile } from "@/components/ui";
 
 const ICONS = { "your-brain-on-money": Brain, "why-automatic-saving-works": Repeat, "emergency-fund-basics": Umbrella, "what-a-roth-ira-is": Landmark, "the-ten-minute-ritual": Sparkles } as const;
-const TONES = ["forest", "sand", "butter", "sand", "forest"] as const;
 
 export default function LearnPage() {
   return (
@@ -19,9 +18,9 @@ export default function LearnPage() {
         <span><span className="block font-serif font-semibold">Ask the library</span><span className="text-[13px]">Answers come only from these lessons.</span></span>
       </Link>
       <div className="grid grid-cols-2 gap-3">
-        {LESSONS.map((l, i) => (
+        {LESSONS.map((l) => (
           <Link key={l.slug} href={`/learn/${l.slug}`} aria-label={l.title}>
-            <Tile icon={ICONS[l.slug as keyof typeof ICONS] ?? Brain} title={l.title} meta={`${l.steps.length} steps · ${l.minutes} min`} tone={TONES[i % TONES.length]} />
+            <Tile icon={ICONS[l.slug as keyof typeof ICONS] ?? Brain} title={l.title} meta={`${l.steps.length} steps · ${l.minutes} min`} tone="sand" />
           </Link>
         ))}
       </div>

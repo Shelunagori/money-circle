@@ -8,6 +8,7 @@ test("research dashboard: headlines, charts with hover, tables, event log, synth
   }
   const chart = page.getByRole("img", { name: "Weekly retention, circle vs solo" });
   await expect(chart).toBeVisible();
+  await chart.scrollIntoViewIfNeeded(); // headline tiles wrap to two rows, so the chart can start below the fold
   const box = (await chart.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await expect(page.getByText(/^Week \d · Circle .* · Solo /).first()).toBeVisible();
